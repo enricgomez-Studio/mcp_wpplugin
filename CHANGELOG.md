@@ -10,6 +10,21 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.146.2 · 28/11/2026 · PR (Claude, a petición de Enric)
+
+- Corrige `eg_pub_item_elementor_images`: la comprobación `is_int($node['id'])` fallaba cuando Elementor almacena el ID de adjunto como cadena (p. ej. `"id": "1234"` en lugar de `"id": 1234`). Ahora acepta tanto entero como cadena de dígitos.
+- Gestión de la web (`fichas`). Webs: todas las que usen `elementor_images`.
+
+## 2.146.1 · 28/11/2026 · PR (Claude, a petición de Enric)
+
+- Corrige el retorno anticipado de `/item`: cuando solo se pasaba `elementor_images` (sin `set`, `acf`, `meta` ni `featured_image`) el manejador devolvía `dry_run: true` sin llegar a procesar las sustituciones. Ahora la condición de salida temprana también comprueba que `elementor_images` esté vacío.
+- Gestión de la web (`fichas`). Webs: todas las que usen `elementor_images`.
+
+## 2.146.0 · 28/11/2026 · PR (Claude, a petición de Enric)
+
+- `/item elementor_images: [{old_url, new_id, partial}]`: nuevo parámetro que sustituye objetos de imagen en `_elementor_data` sin pasar por `wp_update_post` (compatible con WPML). Recorre el árbol de forma recursiva; identifica imágenes por URL exacta, parcial (`partial: true`) o por `old_id`. Compatible con el batch `items`.
+- Gestión de la web (`fichas`). Webs: campingelfar.com (y cualquier web con Elementor).
+
 ## 2.145.0 · 28/11/2026 · PR (Claude, a petición de Enric)
 
 - Un solo plugin «EG Studio» en Plugins. En las webs que siguen en la carpeta antigua salían dos («EG Studio» y «EG Studio (cargador antiguo)», a veces activos los dos): al final de la primera petición con esta versión, el plugin activo pasa a ser `<carpeta>/eg-studio.php` (también en multisitio y actualizaciones automáticas) y se borra el cargador `eg-publicacion.php`. No mueve la carpeta (ese paso sigue en pausa) ni toca clave, rutas o ajustes. Registro en la opción `eg_pub_loader_cleanup`.

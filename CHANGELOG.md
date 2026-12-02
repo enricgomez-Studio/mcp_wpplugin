@@ -10,6 +10,11 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.146.3 · 02/12/2026 · PR (Claude, a petición de Enric)
+
+- `/cpt queries_full: true` (con `queries`) devuelve todos los ajustes de cada consulta del Query Builder de JetEngine (meta_query, tax_query, caché…), solo lectura, para ver por qué una entrada no sale en un listado.
+- Gestión de la web (`jetengine`). Webs: clubdelviatger.cat.
+
 ## 2.146.2 · 28/11/2026 · PR (Claude, a petición de Enric)
 
 - Corrige `eg_pub_item_elementor_images`: la comprobación `is_int($node['id'])` fallaba cuando Elementor almacena el ID de adjunto como cadena (p. ej. `"id": "1234"` en lugar de `"id": 1234`). Ahora acepta tanto entero como cadena de dígitos.

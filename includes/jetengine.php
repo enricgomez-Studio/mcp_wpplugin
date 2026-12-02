@@ -20,7 +20,8 @@
  * etiquetas. Los valores ya guardados en las entradas no se tocan.
  * `queries` lee o cambia consultas del Query Builder de JetEngine: `true` las lista (id, nombre, tipo y sus ajustes principales);
  * `{"<id>": {"posts_per_page": 12}}` cambia esos ajustes dentro de la consulta (en la parte de su tipo: posts, terms…)
- * y vacía la caché de WP Rocket. Con dry_run solo dice qué cambiaría.
+ * y vacía la caché de WP Rocket. Con dry_run solo dice qué cambiaría. `queries_full: true` devuelve además todos los
+ * ajustes de cada consulta (meta_query, tax_query, caché…), para ver por qué una entrada no sale en un listado.
  * `rewrite` (`{"<post_type>": "<base>"}`) cambia la base de las URL de un CPT ya registrado, de JetEngine o de CPT UI
  * (este no necesita JetEngine), y regenera los enlaces permanentes.
  */
@@ -169,7 +170,7 @@ function eg_pub_cpt_handle( WP_REST_Request $r ) {
 		return eg_pub_error( 'eg_no_jetengine', 'JetEngine no está activo en esta web.' );
 	}
 	if ( isset( $p['queries'] ) && false !== $p['queries'] ) {
-		return new WP_REST_Response( eg_pub_jet_queries( $p['queries'], ! empty( $p['dry_run'] ) ), 200 );
+		return new WP_REST_Response( eg_pub_jet_queries( $p['queries'], ! empty( $p['dry_run'] ), ! empty( $p['queries_full'] ) ), 200 );
 	}
 	$before = eg_pub_cpt_list();
 	if ( ! empty( $p['dry_run'] ) || ( empty( $p['post_type'] ) && empty( $p['taxonomies'] ) && empty( $p['entries'] ) && empty( $p['listings'] ) && empty( $p['fields'] ) && empty( $p['labels'] ) ) ) {
@@ -549,7 +550,7 @@ function eg_pub_cpt_listing( $l ) {
  * Consultas del Query Builder de JetEngine (tabla jet_post_types, estado «query»). `$set` = true solo lista;
  * `{"<id>": {ajuste: valor}}` cambia esos ajustes dentro de la parte de su tipo (posts, terms, users…).
  */
-function eg_pub_jet_queries( $set, $dry_run ) {
+function eg_pub_jet_queries( $set, $dry_run, $full = false ) {
 	global $wpdb;
 	$table = $wpdb->prefix . 'jet_post_types';
 	$rows  = $wpdb->get_results( "SELECT id, slug, labels, args FROM {$table} WHERE status = 'query' ORDER BY id", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -579,6 +580,9 @@ function eg_pub_jet_queries( $set, $dry_run ) {
 			'type'     => $type,
 			'settings' => (object) array_intersect_key( $part, array_flip( $keys ) ),
 		);
+		if ( $full ) {
+			$out['queries'][ count( $out['queries'] ) - 1 ]['full'] = $args;
+		}
 	}
 	$missing = array_values( array_diff( array_map( 'strval', array_keys( $set ) ), array_map( fn( $c ) => (string) $c['id'], $out['changed'] ) ) );
 	if ( $missing ) {

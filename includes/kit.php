@@ -311,8 +311,12 @@ function eg_pub_media_handle( WP_REST_Request $r ) {
 			$base = '' !== $name ? preg_replace( '/\.[a-z0-9]+$/i', '', $name ) : ( $key ?: 'imagen' );
 			$name = $base . '.' . $opt['ext'];
 		}
-		// Desde la 2.59.0 también vídeo (mp4/webm) para fondos de cabecera; el resto cae en imagen.
-		if ( ! preg_match( '/\.(jpe?g|png|gif|webp|svg|avif|mp4|webm)$/i', $name ) ) {
+		// Desde la 2.59.0 también vídeo (mp4/webm) para fondos de cabecera; desde la 2.147.0 también PDF
+		// (p. ej. una entrevista en PDF para la Sala de Prensa). Si el contenido es un PDF, se guarda como .pdf.
+		if ( ! preg_match( '/\.pdf$/i', $name ) && '%PDF-' === (string) @file_get_contents( $tmp, false, null, 0, 5 ) ) {
+			$name = ( '' !== $name ? preg_replace( '/\.[a-z0-9]+$/i', '', $name ) : ( $key ?: 'documento' ) ) . '.pdf';
+		}
+		if ( ! preg_match( '/\.(jpe?g|png|gif|webp|svg|avif|mp4|webm|pdf)$/i', $name ) ) {
 			$type = wp_get_image_mime( $tmp );
 			$name = ( $key ?: 'imagen' ) . '.' . ( $type ? str_replace( array( 'image/', 'jpeg' ), array( '', 'jpg' ), $type ) : 'jpg' );
 		}

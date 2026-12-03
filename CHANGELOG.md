@@ -10,6 +10,11 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.147.0 · 03/12/2026 · PR (Claude, a petición de Enric)
+
+- `/media` admite PDF (por `url` o `b64`): si el nombre acaba en `.pdf` o el contenido empieza por `%PDF-`, se guarda como PDF en la biblioteca de medios en vez de forzarlo a imagen `.jpg` (que WordPress rechazaba con «no tienes permisos para subir este tipo de archivo»). `optimize` no se aplica a PDF.
+- Gestión de la web (`kit`). Webs: miriamtirado.com (entrevistas en PDF de la Sala de Prensa) y cualquiera que necesite subir PDF.
+
 ## 2.146.2 · 28/11/2026 · PR (Claude, a petición de Enric)
 
 - Corrige `eg_pub_item_elementor_images`: la comprobación `is_int($node['id'])` fallaba cuando Elementor almacena el ID de adjunto como cadena (p. ej. `"id": "1234"` en lugar de `"id": 1234`). Ahora acepta tanto entero como cadena de dígitos.

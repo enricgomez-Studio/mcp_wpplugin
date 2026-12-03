@@ -20,7 +20,12 @@
  * etiquetas. Los valores ya guardados en las entradas no se tocan.
  * `queries` lee o cambia consultas del Query Builder de JetEngine: `true` las lista (id, nombre, tipo y sus ajustes principales);
  * `{"<id>": {"posts_per_page": 12}}` cambia esos ajustes dentro de la consulta (en la parte de su tipo: posts, terms…)
- * y vacía la caché de WP Rocket. Con dry_run solo dice qué cambiaría.
+ * y vacía la caché de WP Rocket. Con dry_run solo dice qué cambiaría. `queries_full: true` devuelve además todos los
+ * ajustes de cada consulta (meta_query, tax_query, caché…), para ver por qué una entrada no sale en un listado.
+ * Las claves de primer nivel de la consulta (`cache_query`, `cache_expires`, `name`…) se escriben en la raíz; también
+ * se puede forzar con `{"<id>": {"_root": {…}}}`.
+ * `jetmenu_cache` (true|false) cambia la opción «Usar caché de plantillas» de JetMenu y vacía su caché de plantillas;
+ * `"clear"` solo la vacía. Admite dry_run. No necesita JetEngine.
  * `rewrite` (`{"<post_type>": "<base>"}`) cambia la base de las URL de un CPT ya registrado, de JetEngine o de CPT UI
  * (este no necesita JetEngine), y regenera los enlaces permanentes.
  */
@@ -165,11 +170,16 @@ function eg_pub_cpt_handle( WP_REST_Request $r ) {
 		$res = eg_pub_cpt_rewrite( $p['rewrite'], ! empty( $p['dry_run'] ) );
 		return new WP_REST_Response( $res, $res['ok'] ? 200 : 207 );
 	}
+	// `jetmenu_cache` es de JetMenu, no depende de JetEngine.
+	if ( isset( $p['jetmenu_cache'] ) ) {
+		$res = eg_pub_jetmenu_cache( $p['jetmenu_cache'], ! empty( $p['dry_run'] ) );
+		return new WP_REST_Response( $res, $res['ok'] ? 200 : 207 );
+	}
 	if ( ! function_exists( 'jet_engine' ) || empty( jet_engine()->cpt ) ) {
 		return eg_pub_error( 'eg_no_jetengine', 'JetEngine no está activo en esta web.' );
 	}
 	if ( isset( $p['queries'] ) && false !== $p['queries'] ) {
-		return new WP_REST_Response( eg_pub_jet_queries( $p['queries'], ! empty( $p['dry_run'] ) ), 200 );
+		return new WP_REST_Response( eg_pub_jet_queries( $p['queries'], ! empty( $p['dry_run'] ), ! empty( $p['queries_full'] ) ), 200 );
 	}
 	$before = eg_pub_cpt_list();
 	if ( ! empty( $p['dry_run'] ) || ( empty( $p['post_type'] ) && empty( $p['taxonomies'] ) && empty( $p['entries'] ) && empty( $p['listings'] ) && empty( $p['fields'] ) && empty( $p['labels'] ) ) ) {
@@ -549,11 +559,12 @@ function eg_pub_cpt_listing( $l ) {
  * Consultas del Query Builder de JetEngine (tabla jet_post_types, estado «query»). `$set` = true solo lista;
  * `{"<id>": {ajuste: valor}}` cambia esos ajustes dentro de la parte de su tipo (posts, terms, users…).
  */
-function eg_pub_jet_queries( $set, $dry_run ) {
+function eg_pub_jet_queries( $set, $dry_run, $full = false ) {
 	global $wpdb;
 	$table = $wpdb->prefix . 'jet_post_types';
 	$rows  = $wpdb->get_results( "SELECT id, slug, labels, args FROM {$table} WHERE status = 'query' ORDER BY id", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	$keys  = array( 'post_type', 'posts_per_page', 'post_status', 'orderby', 'order', 'number', 'taxonomy', 'paged', 'offset' );
+	$root_keys = array( 'cache_query', 'cache_expires', 'name', 'description', 'query_id', 'api_access', 'api_access_cap', 'api_access_role', 'api_endpoint', 'api_namespace', 'api_path', 'show_preview', 'preview_page', 'preview_query_string' );
 	$out   = array( 'ok' => true, 'dry_run' => $dry_run, 'queries' => array(), 'changed' => array() );
 	$set   = is_array( $set ) ? $set : array();
 	foreach ( (array) $rows as $row ) {
@@ -563,22 +574,55 @@ function eg_pub_jet_queries( $set, $dry_run ) {
 		$part   = ( '' !== $type && isset( $args[ $type ] ) && is_array( $args[ $type ] ) ) ? $args[ $type ] : array();
 		$id     = (string) (int) $row['id'];
 		if ( isset( $set[ $id ] ) && is_array( $set[ $id ] ) && '' !== $type ) {
-			$before = array_intersect_key( $part, $set[ $id ] );
+			// Claves de primer nivel (caché, nombre…) van a la raíz; el resto, a la parte de su tipo (posts, terms…).
+			$root_set = isset( $set[ $id ]['_root'] ) && is_array( $set[ $id ]['_root'] ) ? $set[ $id ]['_root'] : array();
+			$part_set = array();
 			foreach ( $set[ $id ] as $k => $v ) {
-				$part[ sanitize_key( $k ) ] = is_scalar( $v ) ? $v : (array) $v;
+				if ( '_root' === $k ) {
+					continue;
+				}
+				$k = sanitize_key( $k );
+				if ( in_array( $k, $root_keys, true ) || ( array_key_exists( $k, $args ) && ! is_array( $args[ $k ] ) && 'query_type' !== $k && $type !== $k && ! array_key_exists( $k, $part ) ) ) {
+					$root_set[ $k ] = $v;
+				} else {
+					$part_set[ $k ] = $v;
+				}
+			}
+			$before = array();
+			foreach ( $part_set as $k => $v ) {
+				if ( array_key_exists( $k, $part ) ) {
+					$before[ $k ] = $part[ $k ];
+				}
+				$part[ $k ] = is_scalar( $v ) ? $v : (array) $v;
+			}
+			foreach ( $root_set as $k => $v ) {
+				$k = sanitize_key( $k );
+				if ( 'query_type' === $k || $type === $k ) {
+					continue;
+				}
+				$before[ '_root.' . $k ] = $args[ $k ] ?? null;
+				$args[ $k ]              = is_scalar( $v ) ? $v : (array) $v;
 			}
 			$args[ $type ] = $part;
 			if ( ! $dry_run ) {
 				$wpdb->update( $table, array( 'args' => maybe_serialize( $args ) ), array( 'id' => (int) $row['id'] ) );
 			}
-			$out['changed'][] = array( 'id' => (int) $id, 'before' => (object) $before, 'after' => (object) $set[ $id ] );
+			$after = $part_set;
+			foreach ( $root_set as $k => $v ) {
+				$after[ '_root.' . sanitize_key( $k ) ] = $v;
+			}
+			$out['changed'][] = array( 'id' => (int) $id, 'before' => (object) $before, 'after' => (object) $after );
 		}
 		$out['queries'][] = array(
 			'id'       => (int) $id,
 			'name'     => (string) ( $labels['name'] ?? ( $args['name'] ?? $row['slug'] ) ),
 			'type'     => $type,
 			'settings' => (object) array_intersect_key( $part, array_flip( $keys ) ),
+			'cache'    => (object) array_intersect_key( $args, array_flip( array( 'cache_query', 'cache_expires' ) ) ),
 		);
+		if ( $full ) {
+			$out['queries'][ count( $out['queries'] ) - 1 ]['full'] = $args;
+		}
 	}
 	$missing = array_values( array_diff( array_map( 'strval', array_keys( $set ) ), array_map( fn( $c ) => (string) $c['id'], $out['changed'] ) ) );
 	if ( $missing ) {
@@ -586,6 +630,74 @@ function eg_pub_jet_queries( $set, $dry_run ) {
 	}
 	if ( $out['changed'] && ! $dry_run && function_exists( 'rocket_clean_domain' ) ) {
 		rocket_clean_domain();
+	}
+	return $out;
+}
+
+/**
+ * JetMenu: opción «Usar caché de plantillas» (use-template-cache en jet_menu_options) y vaciado de esa caché.
+ * `$value` true|false cambia la opción y vacía; "clear" solo vacía.
+ */
+function eg_pub_jetmenu_cache( $value, $dry_run ) {
+	global $wpdb;
+	if ( ! function_exists( 'jet_menu' ) && ! class_exists( 'Jet_Menu' ) ) {
+		return array( 'ok' => false, 'error' => 'JetMenu no está activo en esta web.' );
+	}
+	$opt_key = 'jet_menu_options';
+	$opts    = get_option( $opt_key, array() );
+	$opts    = is_array( $opts ) ? $opts : array();
+	$before  = $opts['use-template-cache'] ?? null;
+	$out     = array( 'ok' => true, 'dry_run' => $dry_run, 'option' => $opt_key, 'before' => $before, 'after' => $before, 'cleared' => array() );
+
+	if ( 'clear' !== $value ) {
+		$on           = filter_var( $value, FILTER_VALIDATE_BOOLEAN );
+		$new          = $on ? 'true' : 'false';
+		$out['after'] = $new;
+		if ( ! $dry_run && $new !== $before ) {
+			$opts['use-template-cache'] = $new;
+			update_option( $opt_key, $opts );
+		}
+	}
+	if ( $dry_run ) {
+		return $out;
+	}
+
+	// Caché de plantillas de JetMenu (módulo Jet_Cache, según versión).
+	$managers = array();
+	foreach ( array( '\Jet_Cache\Manager', '\Jet_Menu\Jet_Cache\Manager', 'Jet_Cache' ) as $cls ) {
+		if ( class_exists( $cls ) && method_exists( $cls, 'get_instance' ) ) {
+			$managers[ $cls ] = call_user_func( array( $cls, 'get_instance' ) );
+		}
+	}
+	if ( function_exists( 'jet_menu' ) ) {
+		foreach ( array( 'jet_cache', 'cache_manager', 'cache' ) as $prop ) {
+			if ( isset( jet_menu()->$prop ) && is_object( jet_menu()->$prop ) ) {
+				$managers[ 'jet_menu()->' . $prop ] = jet_menu()->$prop;
+			}
+		}
+	}
+	foreach ( $managers as $name => $m ) {
+		foreach ( array( $m, $m->db_manager ?? null ) as $target ) {
+			if ( is_object( $target ) && method_exists( $target, 'delete_cache_by_source' ) ) {
+				try {
+					$target->delete_cache_by_source( 'jet-menu' );
+					$out['cleared'][] = $name . '::delete_cache_by_source';
+				} catch ( \Throwable $e ) {
+					$out['errors'][] = $name . ': ' . $e->getMessage();
+				}
+				break;
+			}
+		}
+	}
+	// Transitorios de JetMenu que pudieran quedar.
+	$n = $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_jet\\_menu%' OR option_name LIKE '\\_transient\\_timeout\\_jet\\_menu%' OR option_name LIKE '\\_transient\\_jet-menu%' OR option_name LIKE '\\_transient\\_timeout\\_jet-menu%'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	if ( $n ) {
+		$out['cleared'][] = 'transients:' . (int) $n;
+	}
+	wp_cache_flush();
+	if ( function_exists( 'rocket_clean_domain' ) ) {
+		rocket_clean_domain();
+		$out['cleared'][] = 'wp-rocket';
 	}
 	return $out;
 }

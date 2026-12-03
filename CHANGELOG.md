@@ -10,6 +10,13 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.148.0 · 03/12/2026 · PR (Claude, a petición de Enric)
+
+- `/cpt queries_full: true` (con `queries`) devuelve todos los ajustes de cada consulta del Query Builder de JetEngine (meta_query, tax_query, caché…), solo lectura.
+- `/cpt queries` acepta claves de primer nivel de la consulta (fuera de los ajustes del tipo, p. ej. `posts`): `cache_query`, `cache_expires`, `query_id`, `name`, `description`, `api_access`… se escriben en la raíz. También se puede forzar con un subobjeto `_root: {…}`.
+- `/cpt jetmenu_cache: true|false` cambia la opción «Usar caché de plantillas» de JetMenu (`use-template-cache`) y vacía la caché de plantillas de JetMenu (y la de WP Rocket). Admite `dry_run`. `jetmenu_cache: "clear"` solo la vacía.
+- Gestión de la web (`jetengine`). Webs: clubdelviatger.cat (viajes nuevos que no salían en los listados por cachés).
+
 ## 2.147.0 · 03/12/2026 · PR (Claude, a petición de Enric)
 
 - `/media` admite PDF (por `url` o `b64`): si el nombre acaba en `.pdf` o el contenido empieza por `%PDF-`, se guarda como PDF en la biblioteca de medios en vez de forzarlo a imagen `.jpg` (que WordPress rechazaba con «no tienes permisos para subir este tipo de archivo»). `optimize` no se aplica a PDF.

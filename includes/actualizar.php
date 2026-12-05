@@ -48,6 +48,9 @@ function eg_pub_update_handle( WP_REST_Request $r ) {
 		'last_move' => get_option( 'eg_pub_folder_migration' ) ? get_option( 'eg_pub_folder_migration' ) : null,
 		'loader_cleanup' => get_option( 'eg_pub_loader_cleanup' ) ? get_option( 'eg_pub_loader_cleanup' ) : null,
 	);
+	if ( function_exists( 'eg_pub_rocket_shield_status' ) ) {
+		$out['rocket_shield'] = eg_pub_rocket_shield_status();
+	}
 	if ( ! version_compare( $release['version'], EG_PUB_VERSION, '>' ) ) {
 		$out['message'] = 'Ya está en la última versión.';
 		return new WP_REST_Response( $out );

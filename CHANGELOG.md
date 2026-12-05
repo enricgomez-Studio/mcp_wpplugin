@@ -10,6 +10,12 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.149.0 · 05/12/2026 · PR (Claude, a petición de Enric)
+
+- Escudo automático para WP Rocket vulnerable (CVE-2026-125812, ejecución remota sin login): si WP Rocket está activo con versión anterior a 3.24.2, el plugin corta con 403 las peticiones a `admin-ajax.php` con `action=rocket_beacon` y los sondeos `?wpr_probe=` / `?permalink_name=`, antes de que cargue WP Rocket. Se apaga solo al detectar 3.24.2 o superior (o sin WP Rocket). Solo mira la versión cuando la petición coincide. Desactivable con la constante `EG_PUB_NO_ROCKET_SHIELD`.
+- `/update` devuelve `rocket_shield` (versión de WP Rocket, si el escudo está activo, peticiones cortadas y la última).
+- Seguridad (`seguridad-rocket`). Webs: todas, sobre todo las que no están en nuestro servidor (shamaspa.com, ARSYS del cliente, con WP Rocket 3.24).
+
 ## 2.148.0 · 03/12/2026 · PR (Claude, a petición de Enric)
 
 - `/cpt queries_full: true` (con `queries`) devuelve todos los ajustes de cada consulta del Query Builder de JetEngine (meta_query, tax_query, caché…), solo lectura.

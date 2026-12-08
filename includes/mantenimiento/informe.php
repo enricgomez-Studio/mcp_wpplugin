@@ -1,7 +1,7 @@
 <?php
 /**
  * Sección Informe y mantenimiento: datos del informe mensual de la web.
- *   GET /wp-json/eg/v1/report?desde=2026-11-01&hasta=2026-11-30
+ *   GET /wp-json/eg/v1/report?desde=2026-11-01&hasta=2026-11-30  (o POST con {"desde":…,"hasta":…})
  * Activo en todas las webs (no depende de las tipologías) y solo lectura. Con la clave X-EG-Key de siempre.
  * Sin fechas, el mes anterior. Fechas en la zona horaria de la web.
  *   seguridad=0  se salta la comprobación de ficheros del núcleo (la parte más lenta).
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 add_action( 'rest_api_init', function () {
 	register_rest_route( 'eg/v1', '/report', array(
-		'methods'             => 'GET',
+		'methods'             => array( 'GET', 'POST' ), // POST para los escenarios de Make, que llaman siempre así.
 		'callback'            => 'eg_pub_report_handle',
 		'permission_callback' => 'eg_pub_permission',
 	) );

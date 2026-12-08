@@ -14,9 +14,9 @@
  *               (foto.png.webp), desde la imagen de la mediateca. Solo lo cambia si ahorra al menos min_saving %. Guarda
  *               el .webp anterior en uploads/eg-webp-backup/ (restore: true lo devuelve). Sin apply solo calcula.
  *   fixes       {"jet_validator": true, "cdn_fonts": true, "thumbs_webp": true, "img_sizes": {"642": "(max-width: 767px) 62vw, 768px"}, "listing_bg": {"size": "large", "listings": [5896]}, "hero_preload": {"viatge": "featured", "post": "https://…/cabecera.jpg"}}  activa (o con false quita) ajustes de rendimiento del servidor (ver
- *               includes/perfil-ajustes.php); {} solo enseña cuáles están activos. Se puede combinar con urls para
+ *               includes/gestion/rendimiento/perfil-ajustes.php); {} solo enseña cuáles están activos. Se puede combinar con urls para
  *               medir el efecto en la misma llamada (los ajustes se guardan antes de medir)
- * La primera llamada instala el mu-plugin `eg-pub-perfil.php` (copia de includes/perfil-mu.php), que no hace nada
+ * La primera llamada instala el mu-plugin `eg-pub-perfil.php` (copia de includes/gestion/rendimiento/perfil-mu.php), que no hace nada
  * salvo en las peticiones que lanza este endpoint con un token de un solo uso que caduca a los 5 minutos. Cada página
  * se pide al propio servidor saltándose la caché de WP Rocket y devuelve: tiempo total, momento de cada fase de
  * WordPress, lo que tarda en cargar cada plugin, el tiempo propio de las funciones enganchadas agrupado por plugin,

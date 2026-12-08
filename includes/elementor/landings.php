@@ -1,12 +1,12 @@
 <?php
 /**
- * Endpoints de las tipologías Elementor y Gestión de la web (se activan en Ajustes → EG Studio; ver includes/modulos.php):
+ * Endpoints de las tipologías Elementor y Gestión de la web (se activan en Ajustes → EG Studio; ver includes/nucleo/modulos.php):
  *   POST /wp-json/eg/v1/landing   clona una página maestra de Elementor y sustituye sus marcadores {{clave}}
  *                                 (o crea la página con su propio JSON de Elementor en "elements").
  *   POST /wp-json/eg/v1/redirect  crea una redirección en Rank Math.
  *   POST /wp-json/eg/v1/menu      añade páginas a un menú (y quita las que se indiquen).
- *   POST /wp-json/eg/v1/text      busca y sustituye textos en toda la web (includes/textos.php).
- *   POST /wp-json/eg/v1/template  y /append: plantillas de Elementor reutilizables al pie de páginas (includes/plantillas.php).
+ *   POST /wp-json/eg/v1/text      busca y sustituye textos en toda la web (includes/gestion/contenido/textos.php).
+ *   POST /wp-json/eg/v1/template  y /append: plantillas de Elementor reutilizables al pie de páginas (includes/elementor/plantillas.php).
  * Usan la misma clave X-EG-Key que /publish.
  */
 

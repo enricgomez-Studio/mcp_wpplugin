@@ -20,7 +20,7 @@
  * conexión va ligada a un usuario de WordPress y a unos ámbitos (Blog, Productos), y solo puede usar las
  * herramientas de esos ámbitos con los permisos de ese usuario. No puede borrar nada ni tocar páginas, ajustes,
  * plugins ni usuarios. El cliente crea y revoca sus conexiones en el menú «Asistente IA» del escritorio.
- * Las herramientas están en includes/asistente-herramientas.php.
+ * Las herramientas están en includes/cliente/asistente-herramientas.php.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -151,7 +151,7 @@ function eg_pub_ai_revoke_connection( $id ) {
 /** Busca la conexión de una clave. Devuelve array( id, conexión ) o null. */
 function eg_pub_ai_find_connection( $token ) {
 	$token = (string) $token;
-	$oauth = 0 === strpos( $token, 'egat_' ); // Token de acceso OAuth (includes/asistente-oauth.php).
+	$oauth = 0 === strpos( $token, 'egat_' ); // Token de acceso OAuth (includes/cliente/asistente-oauth.php).
 	if ( ! $oauth && 0 !== strpos( $token, EG_PUB_AI_TOKEN_PREFIX ) ) {
 		return null;
 	}

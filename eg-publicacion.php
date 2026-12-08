@@ -10,7 +10,7 @@
  *
  * Hasta la v2.138.0 el plugin vivía en eg-publicacion/ con este archivo como principal. Solo va en eg-publicacion.zip
  * (el que descargan las versiones antiguas): las webs que aún lo tienen activo así cargan EG Studio desde aquí y, al
- * final de la siguiente petición, se pasan solas a eg-studio/eg-studio.php y lo borran (ver includes/migracion.php).
+ * final de la siguiente petición, se pasan solas a eg-studio/eg-studio.php y lo borran (ver includes/nucleo/migracion.php).
  * Lleva cabecera para que WordPress pueda reactivarlo tras actualizar desde el escritorio.
  */
 if ( ! defined( 'ABSPATH' ) ) {

@@ -1,6 +1,6 @@
 <?php
 /**
- * Herramientas del servidor MCP del servicio «Asistente IA» (ver includes/asistente.php).
+ * Herramientas del servidor MCP del servicio «Asistente IA» (ver includes/cliente/asistente.php).
  * Cada herramienta pertenece a un ámbito (blog, productos o común) y comprueba los permisos del usuario de la
  * conexión. Ninguna borra: los estados posibles son borrador, pendiente, programado, privado y publicado.
  */

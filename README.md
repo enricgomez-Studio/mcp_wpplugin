@@ -6,9 +6,22 @@ Plugins para conectar con webs en WordPress via MCP
 
 Plugin de WordPress de enricgomez Studio para la gestión, el mantenimiento, la optimización y los contenidos de las webs del estudio. Funciona por bloques: **Blog**, **Elementor**, **WooCommerce**, **Gestión de la web** y **Servicios para el cliente** (Asistente IA). Los escenarios de Make lo usan por `/wp-json/eg/v1/…` con la cabecera `X-EG-Key`.
 
-**Nombre, carpeta e identificadores (desde la v2.139.0).** Se llamaba «EG Publicación» y vivía en `eg-publicacion/eg-publicacion.php`. Ahora es **EG Studio** en `eg-studio/eg-studio.php`, con la página de ajustes `?page=eg-studio` (la vieja redirige). **Desde la v2.141.0 ese paso está en pausa por defecto** (en clubdelviatger.cat el plugin desapareció tras el paso, causa sin aclarar): las webs antiguas siguen en `eg-publicacion/` con el cargador y descargan `eg-publicacion.zip`. Se activa por web con `POST /update {"migrate": true}`; `/update` devuelve en `folder` la carpeta activa, las copias instaladas y el registro del último paso. Con el paso activo, la web se pasa sola a la carpeta nueva (`includes/migracion.php`): renombra la carpeta, cambia el plugin activo y borra el cargador antiguo, sin tocar la clave ni los ajustes. Si ya había una `eg-studio/` subida a mano, se queda la versión más nueva y borra la otra. La release lleva dos zips: `eg-studio.zip` (el normal) y `eg-publicacion.zip` (para las webs con versiones anteriores, con el cargador `eg-publicacion.php`); no quites el segundo mientras quede alguna web sin migrar. Siguen igual, a propósito: las rutas `/wp-json/eg/v1/`, la cabecera `X-EG-Key`, los ajustes y funciones `eg_pub_…` y los nombres de las abilities (`eg-publicacion/…`). Para impedir el paso en una web: `define( 'EG_PUB_NO_MIGRATE', true );`.
+**Nombre, carpeta e identificadores (desde la v2.139.0).** Se llamaba «EG Publicación» y vivía en `eg-publicacion/eg-publicacion.php`. Ahora es **EG Studio** en `eg-studio/eg-studio.php`, con la página de ajustes `?page=eg-studio` (la vieja redirige). **Desde la v2.141.0 ese paso está en pausa por defecto** (en clubdelviatger.cat el plugin desapareció tras el paso, causa sin aclarar): las webs antiguas siguen en `eg-publicacion/` con el cargador y descargan `eg-publicacion.zip`. Se activa por web con `POST /update {"migrate": true}`; `/update` devuelve en `folder` la carpeta activa, las copias instaladas y el registro del último paso. Con el paso activo, la web se pasa sola a la carpeta nueva (`includes/nucleo/migracion.php`): renombra la carpeta, cambia el plugin activo y borra el cargador antiguo, sin tocar la clave ni los ajustes. Si ya había una `eg-studio/` subida a mano, se queda la versión más nueva y borra la otra. La release lleva dos zips: `eg-studio.zip` (el normal) y `eg-publicacion.zip` (para las webs con versiones anteriores, con el cargador `eg-publicacion.php`); no quites el segundo mientras quede alguna web sin migrar. Siguen igual, a propósito: las rutas `/wp-json/eg/v1/`, la cabecera `X-EG-Key`, los ajustes y funciones `eg_pub_…` y los nombres de las abilities (`eg-publicacion/…`). Para impedir el paso en una web: `define( 'EG_PUB_NO_MIGRATE', true );`.
 
 **Instalar a mano encima (desde la v2.138.0).** Si se sube el zip del plugin a una web que ya lo tiene (desde wp-admin, ManageWP u otro gestor), se reinstala sobre la copia existente, en su misma carpeta, sin dejar dos copias.
+
+### Estructura por secciones (desde la v2.150.0)
+
+Cada sección vive en su carpeta dentro de `includes/` y `eg-studio.php` las carga desde una lista ordenada:
+
+| Carpeta | Sección | Qué hace |
+|---|---|---|
+| `mantenimiento/` | Informe y mantenimiento | Solo lee y registra, en todas las webs: registro de actualizaciones, comprobación tras actualizar con vuelta atrás, limpieza semanal de temporales, `GET /report`, escudo de WP Rocket y copias con UpdraftPlus. |
+| `nucleo/` | Núcleo | Clave `X-EG-Key`, Ajustes → EG Studio, tipologías y módulos, actualizaciones del propio plugin, plugins propios y abilities. |
+| `blog/`, `elementor/`, `woocommerce/`, `gestion/` | Gestión y cambios | Endpoints que usan los escenarios de Make, por tipología. `gestion/` se divide en `contenido/`, `seo/`, `codigo/`, `rendimiento/` y `seguridad/`. |
+| `cliente/` | Servicios para el cliente | Asistente IA (apagado salvo que se active en la web). |
+
+Lo nuevo va en la carpeta de su sección y se añade a la lista de `eg-studio.php`. La sección Informe y mantenimiento no instala ni actualiza nada: las actualizaciones de plugins las hace cada actualizador (WordPress, el del portal GPL o el del fabricante) y EG Studio solo las registra y comprueba la web después.
 
 ### Cómo trabajamos en este repositorio
 
@@ -68,7 +81,7 @@ En Ajustes → EG Publicación → «Qué hace en esta web» se marca, por tipol
 
 Al actualizar desde la 2.7.x o anterior no hay que tocar nada: el blog queda activo (antes lo estaba siempre) y cada módulo suelto encendido activa su tipología (Productos → WooCommerce; Landings o Plantillas → Elementor; Textos, Menús, Redirecciones o Contenido → Gestión de la web). Al guardar se sigue escribiendo también la opción antigua, por si se vuelve a una 2.7.x.
 
-**Añadir algo nuevo.** Cada endpoint es un módulo de una tipología: se añade con el filtro `eg_pub_modules` (`'slug' => array( 'type' => 'woocommerce', 'routes' => array( 'ruta' ) )`) y registra su ruta solo si `eg_pub_module_enabled( 'slug' )`. Si hace falta una tipología nueva, se añade en `eg_pub_types()` (`includes/modulos.php`).
+**Añadir algo nuevo.** Cada endpoint es un módulo de una tipología: se añade con el filtro `eg_pub_modules` (`'slug' => array( 'type' => 'woocommerce', 'routes' => array( 'ruta' ) )`) y registra su ruta solo si `eg_pub_module_enabled( 'slug' )`. Si hace falta una tipología nueva, se añade en `eg_pub_types()` (`includes/nucleo/modulos.php`).
 
 **Carpeta del plugin.** El plugin se llama «EG Studio» y la release trae la carpeta `eg-studio/` (ver arriba el paso desde `eg-publicacion/`). Las actualizaciones se instalan en la carpeta que ya tenga la web.
 

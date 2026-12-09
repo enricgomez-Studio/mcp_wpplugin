@@ -10,7 +10,7 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
-## 2.150.0 · pendiente · PR (Claude, a petición de Enric)
+## 2.150.0 · 09/12/2026 · PR #222 (Claude, a petición de Enric)
 
 **Plugin reorganizado por secciones** (sin cambiar lo que hace: mismas rutas, funciones, opciones `eg_pub_`, abilities, clave y tipologías; comprobado comparando rutas, funciones y abilities con la 2.149.0). Los ficheros de `includes/` pasan a una carpeta por sección:
 - `mantenimiento/`: **Informe y mantenimiento** (nueva). Solo lee y registra; activa en todas las webs. Incluye el escudo de WP Rocket (que sigue cargando el primero) y las copias con UpdraftPlus.
@@ -25,7 +25,7 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 - Limpieza semanal (`mantenimiento/limpieza-temporales.php`): borra restos de más de un día en `wp-content/upgrade/` y `wp-content/upgrade-temp-backup/`. Las carpetas de plugins/temas que parecen copias manuales (`-old`, `.bak`, zips…) solo se listan en el informe.
 - `GET /report?desde=&hasta=` (o POST, para Make) (`mantenimiento/informe.php`): versiones, actualizaciones del periodo, pendientes, plugins (origen, auto-update), seguridad (administradores y nuevos, SSL, ficheros del núcleo modificados, PHP en uploads, edición de ficheros, errores visibles), limpieza y, con WooCommerce, ventas del periodo (pedidos, ingresos, reembolsos, ticket medio, productos más vendidos; sin datos de clientes).
 - Ajustes → EG Studio: bloque «Informe y mantenimiento» con la comprobación y los últimos cambios registrados.
-- Webs: piloto en nilacakes.com antes de publicarlo para todas.
+- Webs: todas (Enric decidió el 09/12 desplegarlo a todas para empezar a recoger datos).
 
 ## 2.149.0 · 05/12/2026 · PR (Claude, a petición de Enric)
 

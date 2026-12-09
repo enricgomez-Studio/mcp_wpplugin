@@ -1,6 +1,6 @@
 <?php
 /**
- * Acceso con OAuth al servidor MCP del servicio «Asistente IA» (ver includes/asistente.php): el cliente pega en su
+ * Acceso con OAuth al servidor MCP del servicio «Asistente IA» (ver includes/cliente/asistente.php): el cliente pega en su
  * Claude o ChatGPT la dirección /wp-json/eg/v1/mcp, sin clave, y el asistente le pide entrar con su usuario de la web
  * y autorizar qué podrá hacer. Sigue la autorización de MCP (OAuth 2.1 con PKCE S256, registro dinámico de clientes
  * RFC 7591, metadatos RFC 8414 y RFC 9728). Cada autorización crea una conexión más (tipo oauth), que se ve y se

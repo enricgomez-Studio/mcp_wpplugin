@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       EG Studio
  * Description:       Gestión, mantenimiento y optimización de las webs de enricgomez Studio.
- * Version:           2.149.0
+ * Version:           2.150.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            enricgomez Studio
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const EG_PUB_VERSION = '2.149.0';
+const EG_PUB_VERSION = '2.150.0';
 const EG_PUB_REPO    = 'enricgomez-Studio/mcp_wpplugin';
 const EG_PUB_FOLDER  = 'eg-studio';
 const EG_PUB_MAIN    = 'eg-studio/eg-studio.php';
@@ -41,54 +41,86 @@ if ( function_exists( 'eg_pub_get_key' ) ) {
 	return;
 }
 
-require_once __DIR__ . '/includes/seguridad-rocket.php';
-require_once __DIR__ . '/includes/publisher.php';
-require_once __DIR__ . '/includes/aviso-cliente.php';
-require_once __DIR__ . '/includes/post-media.php';
-require_once __DIR__ . '/includes/faq.php';
-require_once __DIR__ . '/includes/indexnow.php';
-require_once __DIR__ . '/includes/modulos.php';
-require_once __DIR__ . '/includes/seo.php';
-require_once __DIR__ . '/includes/seo-tecnico.php';
-require_once __DIR__ . '/includes/limpieza.php';
-require_once __DIR__ . '/includes/medios-externos.php';
-require_once __DIR__ . '/includes/terminos.php';
-require_once __DIR__ . '/includes/usuarios.php';
-require_once __DIR__ . '/includes/comentarios.php';
-require_once __DIR__ . '/includes/rendimiento.php';
-require_once __DIR__ . '/includes/perfil.php';
-require_once __DIR__ . '/includes/perfil-ajustes.php';
-require_once __DIR__ . '/includes/landings.php';
-require_once __DIR__ . '/includes/textos.php';
-require_once __DIR__ . '/includes/plantillas.php';
-require_once __DIR__ . '/includes/kit.php';
-require_once __DIR__ . '/includes/contenido.php';
-require_once __DIR__ . '/includes/formularios.php';
-require_once __DIR__ . '/includes/fichas.php';
-require_once __DIR__ . '/includes/tema.php';
-require_once __DIR__ . '/includes/jetengine.php';
-require_once __DIR__ . '/includes/importar.php';
-require_once __DIR__ . '/includes/enlaces.php';
-require_once __DIR__ . '/includes/woocommerce.php';
-require_once __DIR__ . '/includes/pedidos.php';
-require_once __DIR__ . '/includes/campanas.php';
-require_once __DIR__ . '/includes/wcpa.php';
-require_once __DIR__ . '/includes/wc-emails.php';
-require_once __DIR__ . '/includes/hpos.php';
-require_once __DIR__ . '/includes/webapp.php';
-require_once __DIR__ . '/includes/css.php';
-require_once __DIR__ . '/includes/scripts.php';
-require_once __DIR__ . '/includes/slugs-idiomas.php';
-require_once __DIR__ . '/includes/bd-limpieza.php';
-require_once __DIR__ . '/includes/revision-idiomas.php';
-require_once __DIR__ . '/includes/wpml-widgets.php';
-require_once __DIR__ . '/includes/ficha-pdf.php';
-require_once __DIR__ . '/includes/asistente.php';
-require_once __DIR__ . '/includes/asistente-herramientas.php';
-require_once __DIR__ . '/includes/asistente-oauth.php';
-require_once __DIR__ . '/includes/updater.php';
-require_once __DIR__ . '/includes/migracion.php';
-require_once __DIR__ . '/includes/actualizar.php';
-require_once __DIR__ . '/includes/plugins-propios.php';
-require_once __DIR__ . '/includes/copias.php';
-require_once __DIR__ . '/includes/abilities.php';
+/*
+ * Secciones del plugin (una carpeta por sección dentro de includes/):
+ *   mantenimiento/  Informe y mantenimiento: solo lee y registra (actualizaciones, comprobación tras actualizar,
+ *                   limpieza de temporales, datos del informe mensual). Activa en todas las webs.
+ *   nucleo/         Clave, ajustes, tipologías y módulos, actualizaciones del propio plugin y abilities.
+ *   blog/ elementor/ woocommerce/ gestion/
+ *                   Gestión y cambios desde Make, por tipología. Cada endpoint solo existe si su tipología está
+ *                   activa en la web (nucleo/modulos.php).
+ *   cliente/        Servicios para el cliente (Asistente IA), apagado salvo que se active en la web.
+ * El escudo de WP Rocket va primero: tiene que actuar al cargar el plugin, antes de plugins_loaded.
+ */
+$eg_pub_files = array(
+	// Informe y mantenimiento.
+	'mantenimiento/seguridad-rocket',
+	'mantenimiento/registro',
+	'mantenimiento/comprobacion',
+	'mantenimiento/limpieza-temporales',
+	'mantenimiento/informe',
+	'mantenimiento/copias',
+	// Núcleo.
+	'nucleo/ajustes',
+	'nucleo/modulos',
+	// Gestión y cambios: Blog.
+	'blog/publicar',
+	'blog/aviso-cliente',
+	'blog/post-media',
+	'blog/faq',
+	'blog/indexnow',
+	// Gestión y cambios: Gestión de la web.
+	'gestion/seo/seo',
+	'gestion/seo/seo-tecnico',
+	'gestion/seguridad/limpieza',
+	'gestion/contenido/medios-externos',
+	'gestion/contenido/terminos',
+	'gestion/seguridad/usuarios',
+	'gestion/seguridad/comentarios',
+	'gestion/rendimiento/rendimiento',
+	'gestion/rendimiento/perfil',
+	'gestion/rendimiento/perfil-ajustes',
+	// Gestión y cambios: Elementor.
+	'elementor/landings',
+	'gestion/contenido/textos',
+	'elementor/plantillas',
+	'elementor/kit',
+	'elementor/puntos-de-corte',
+	'gestion/contenido/contenido',
+	'gestion/contenido/formularios',
+	'gestion/contenido/fichas',
+	'gestion/contenido/tema',
+	'gestion/contenido/jetengine',
+	'gestion/contenido/importar',
+	'gestion/contenido/enlaces',
+	// Gestión y cambios: WooCommerce.
+	'woocommerce/woocommerce',
+	'woocommerce/pedidos',
+	'woocommerce/campanas',
+	'woocommerce/wcpa',
+	'woocommerce/wc-emails',
+	'woocommerce/hpos',
+	// Gestión y cambios: código, idiomas y base de datos.
+	'gestion/codigo/webapp',
+	'gestion/codigo/css',
+	'gestion/codigo/scripts',
+	'gestion/contenido/slugs-idiomas',
+	'gestion/rendimiento/bd-limpieza',
+	'gestion/contenido/revision-idiomas',
+	'elementor/wpml-widgets',
+	'woocommerce/ficha-pdf',
+	// Servicios para el cliente.
+	'cliente/asistente',
+	'cliente/asistente-herramientas',
+	'cliente/asistente-oauth',
+	// Núcleo: actualizaciones del propio plugin, plugins propios y abilities.
+	'nucleo/updater',
+	'nucleo/migracion',
+	'nucleo/actualizar',
+	'nucleo/plugins-propios',
+	'nucleo/abilities',
+);
+foreach ( $eg_pub_files as $eg_pub_file ) {
+	require_once __DIR__ . '/includes/' . $eg_pub_file . '.php';
+}
+unset( $eg_pub_files, $eg_pub_file );

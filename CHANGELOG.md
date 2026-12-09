@@ -10,6 +10,23 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.150.0 · 09/12/2026 · PR #222 (Claude, a petición de Enric)
+
+**Plugin reorganizado por secciones** (sin cambiar lo que hace: mismas rutas, funciones, opciones `eg_pub_`, abilities, clave y tipologías; comprobado comparando rutas, funciones y abilities con la 2.149.0). Los ficheros de `includes/` pasan a una carpeta por sección:
+- `mantenimiento/`: **Informe y mantenimiento** (nueva). Solo lee y registra; activa en todas las webs. Incluye el escudo de WP Rocket (que sigue cargando el primero) y las copias con UpdraftPlus.
+- `nucleo/`: clave, ajustes (antes en `publisher.php`, ahora `nucleo/ajustes.php`), tipologías y módulos, actualizaciones del propio plugin, plugins propios y abilities.
+- `blog/` (`publisher.php` pasa a `blog/publicar.php`), `elementor/`, `woocommerce/`, `gestion/{contenido,seo,codigo,rendimiento,seguridad}/`: **Gestión y cambios** desde Make. Cada endpoint sigue existiendo solo si su tipología está activa.
+- `cliente/`: Asistente IA.
+- `eg-studio.php` carga las secciones desde una lista ordenada. `eg-publicacion.php` y los dos zips de la release no cambian.
+
+**Sección Informe y mantenimiento** (nueva):
+- Registro de actualizaciones (`mantenimiento/registro.php`, tabla `{prefijo}eg_pub_registro`, 400 días): núcleo, plugins, temas y traducciones, las haga quien las haga (automáticas de WordPress o del actualizador de un plugin GPL/de pago, wp-admin, gestor remoto como ManageWP, WP-CLI, o FTP/SSH detectado con la foto diaria de versiones). Guarda versión anterior y nueva, origen, dominio desde el que se descargó el paquete y resultado.
+- Comprobación tras actualizar (`mantenimiento/comprobacion.php`): justo después de instalar un plugin o tema, pide la portada (también en modo mantenimiento, con el mismo acceso que usa WordPress); si da error fatal y antes funcionaba, la actualización se da por fallida y WordPress vuelve a la versión anterior con su copia temporal (`upgrade-temp-backup`). Sin copias propias. No se aplica a EG Studio. Se apaga en Ajustes → EG Studio o con `EG_PUB_NO_UPDATE_CHECK`.
+- Limpieza semanal (`mantenimiento/limpieza-temporales.php`): borra restos de más de un día en `wp-content/upgrade/` y `wp-content/upgrade-temp-backup/`. Las carpetas de plugins/temas que parecen copias manuales (`-old`, `.bak`, zips…) solo se listan en el informe.
+- `GET /report?desde=&hasta=` (o POST, para Make) (`mantenimiento/informe.php`): versiones, actualizaciones del periodo, pendientes, plugins (origen, auto-update), seguridad (administradores y nuevos, SSL, ficheros del núcleo modificados, PHP en uploads, edición de ficheros, errores visibles), limpieza y, con WooCommerce, ventas del periodo (pedidos, ingresos, reembolsos, ticket medio, productos más vendidos; sin datos de clientes).
+- Ajustes → EG Studio: bloque «Informe y mantenimiento» con la comprobación y los últimos cambios registrados.
+- Webs: todas (Enric decidió el 09/12 desplegarlo a todas para empezar a recoger datos).
+
 ## 2.149.0 · 05/12/2026 · PR (Claude, a petición de Enric)
 
 - Escudo automático para WP Rocket vulnerable (CVE-2026-125812, ejecución remota sin login): si WP Rocket está activo con versión anterior a 3.24.2, el plugin corta con 403 las peticiones a `admin-ajax.php` con `action=rocket_beacon` y los sondeos `?wpr_probe=` / `?permalink_name=`, antes de que cargue WP Rocket. Se apaga solo al detectar 3.24.2 o superior (o sin WP Rocket). Solo mira la versión cuando la petición coincide. Desactivable con la constante `EG_PUB_NO_ROCKET_SHIELD`.

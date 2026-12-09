@@ -34,7 +34,7 @@ function eg_pub_update_handle( WP_REST_Request $r ) {
 		'held'      => eg_pub_update_held(),
 		'updated'   => false,
 	);
-	// Carpeta del plugin (paso a eg-studio/, includes/migracion.php): estado y, con migrate true/false, activarlo en esta web.
+	// Carpeta del plugin (paso a eg-studio/, includes/nucleo/migracion.php): estado y, con migrate true/false, activarlo en esta web.
 	if ( null !== $r['migrate'] && function_exists( 'eg_pub_migration_enabled' ) ) {
 		update_option( 'eg_pub_migrate_enabled', rest_sanitize_boolean( $r['migrate'] ) ? 1 : 0, false );
 		delete_transient( 'eg_pub_migrate_wait' );

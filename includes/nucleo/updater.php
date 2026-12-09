@@ -144,7 +144,7 @@ add_filter( 'plugins_api', function ( $result, $action, $args ) {
 	);
 }, 10, 3 );
 
-// Instalar la versión nueva en la misma carpeta que la actual (el paso a eg-studio/ lo hace includes/migracion.php). El zip de la release trae "eg-studio/"
+// Instalar la versión nueva en la misma carpeta que la actual (el paso a eg-studio/ lo hace includes/nucleo/migracion.php). El zip de la release trae "eg-studio/"
 // y el automático de GitHub "enricgomez-mcp_wpplugin-<hash>/"; si la web lo tiene en otra carpeta
 // (p. ej. "mcp_wpplugin-main", de instalarlo con el zip del repositorio), sin esto WordPress dejaría dos copias.
 add_filter( 'upgrader_source_selection', function ( $source, $remote_source, $upgrader, $hook_extra = array() ) {

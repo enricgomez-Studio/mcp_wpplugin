@@ -10,6 +10,13 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.152.0 · 10/12/2026 · PR (Claude, a petición de Enric)
+
+- `/item` `create` admite `lang` y `translation_of`, el ID del original, que debe ser del mismo tipo. Crea la entrada como traducción del original en WPML, con el mismo trid, idioma `lang` y el idioma del original como origen.
+- Salvo con `copy: false`, copia del original el contenido, el extracto, los campos (JetEngine, Elementor, imagen destacada…) y los términos, traducidos a ese idioma. Después aplica `set`, `meta` y `acf` de la petición.
+- Si el original ya tiene traducción en ese idioma, devuelve error con su ID. Con `dry_run` muestra trid, idioma de origen y si se copiaría.
+- Gestión de la web (`fichas`). Webs: miriamtirado.com (versión catalana de eventos del CPT evento).
+
 ## 2.151.0 · 10/12/2026 · PR (Claude, a petición de Enric)
 
 - `/product` crea y edita productos variables, con nuevos campos en `set` y `langs`:

@@ -10,6 +10,17 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.151.0 · 10/12/2026 · PR (Claude, a petición de Enric)
+
+- `/product` crea y edita productos variables, con nuevos campos en `set` y `langs`:
+  - `attributes` `{"pa_medidas": ["Petit (6)", "Gran (12)"]}`: atributos globales por nombre o slug. Crea los términos que falten y, con WPML, su traducción al idioma del producto; en `langs.<idioma>.attributes` van los nombres traducidos, en el mismo orden.
+  - `variation` `["pa_medidas"]`: qué atributos sirven para variaciones.
+  - `variations` `[{"attributes": {"pa_medidas": "Petit (6)"}, "regular_price": "16.50", "sale_price"?, "sku"?, "stock_status"?, "weight"?}]`: convierte el producto en variable y deja exactamente esas variaciones. Actualiza las que coinciden, crea las que faltan y borra las sobrantes.
+  - `addons`: campos de WooCommerce Product Add-ons, que se guardan en `_product_addons` con `_product_addons_exclude_global = 1`.
+- `translate_to: "ca"` (o una lista) crea con WPML la traducción de cada producto original que aún no la tenga. Es una copia en borrador, enlazada al original, con las categorías en ese idioma. Después le aplica `set` y `langs.ca` y enlaza sus variaciones con las del original.
+- Admite `dry_run`. Archivo nuevo: `woocommerce/variables.php`.
+- Tipología WooCommerce (`productos`). Webs: nilacakes.com (productos de Navidad 2026).
+
 ## 2.150.0 · 09/12/2026 · PR #222 (Claude, a petición de Enric)
 
 **Plugin reorganizado por secciones** (sin cambiar lo que hace: mismas rutas, funciones, opciones `eg_pub_`, abilities, clave y tipologías; comprobado comparando rutas, funciones y abilities con la 2.149.0). Los ficheros de `includes/` pasan a una carpeta por sección:

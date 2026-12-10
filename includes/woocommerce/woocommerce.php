@@ -43,7 +43,8 @@
  *                              Lista de IDs o SKU, o true para todos los productos con reseñas. Solo previsualiza;
  *                              guarda con apply: true.
  * create crea un producto nuevo (en borrador salvo que set diga otro status), vacío o copiado de otro con
- * create.from (ID o SKU), y le aplica set. list devuelve todos los productos con su estado, papelera incluida.
+ * create.from (ID o SKU), y le aplica set. Productos variables (attributes, variation, variations), add-ons
+ * (addons) y translate_to: ver variables.php. list devuelve todos los productos con su estado, papelera incluida.
  * Con dry_run devuelve lo que cambiaría sin guardar. Los textos se guardan sin wp_update_post para que WPML no
  * lance la traducción automática del resto de idiomas. Vacía la caché del producto (WooCommerce y WP Rocket).
  */
@@ -422,6 +423,34 @@ function eg_pub_product_handle( WP_REST_Request $r ) {
 		}
 	}
 	$ids = array_values( array_unique( array_filter( $ids ) ) );
+	// translate_to: crear la traducción de WPML de los productos que aún no la tengan (variables.php).
+	$translated = array();
+	if ( ! empty( $p['translate_to'] ) && $ids && function_exists( 'eg_pub_wc_translate_product' ) ) {
+		$default = eg_pub_wc_default_lang();
+		foreach ( array_map( 'sanitize_key', (array) $p['translate_to'] ) as $to ) {
+			foreach ( $ids as $id ) {
+				$id_lang = apply_filters( 'wpml_element_language_code', null, array( 'element_id' => $id, 'element_type' => 'post_product' ) );
+				if ( ! $default || $id_lang !== $default || $to === $default ) {
+					continue; // Solo se traduce desde el original.
+				}
+				if ( (int) apply_filters( 'wpml_object_id', $id, 'product', false, $to ) ) {
+					$notes[] = $id . ' ya tiene traducción en ' . $to;
+					continue;
+				}
+				if ( $dry_run ) {
+					$notes[] = 'se crearía la traducción ' . $to . ' de ' . $id;
+					continue;
+				}
+				$new = eg_pub_wc_translate_product( $id, $to );
+				if ( is_wp_error( $new ) ) {
+					$notes[] = $new->get_error_message();
+					continue;
+				}
+				$translated[] = array( 'from' => $id, 'lang' => $to, 'id' => $new );
+			}
+		}
+		$ids = array_merge( $ids, wp_list_pluck( $translated, 'id' ) );
+	}
 	if ( ! $ids ) {
 		return eg_pub_error( 'eg_missing', 'No hay ningún producto: indica sku, ids o paths. ' . implode( ' | ', $notes ), 404 );
 	}
@@ -440,6 +469,11 @@ function eg_pub_product_handle( WP_REST_Request $r ) {
 		$details = apply_filters( 'wpml_post_language_details', null, $id );
 		$lang    = is_array( $details ) ? (string) ( $details['language_code'] ?? '' ) : '';
 		$c       = array_merge( $set, is_array( $langs[ $lang ] ?? null ) ? $langs[ $lang ] : array() );
+		if ( isset( $set['attributes'], $langs[ $lang ]['attributes'] ) ) {
+			// En langs, attributes son los nombres traducidos (mismo orden) de los términos de set.
+			$c['attributes']     = $set['attributes'];
+			$c['_tr_attributes'] = $langs[ $lang ]['attributes'];
+		}
 		$row     = array( 'id' => $id, 'lang' => $lang, 'title' => $post->post_title, 'url' => get_permalink( $id ), 'changes' => array() );
 
 		// Textos: título, extracto y contenido.
@@ -589,7 +623,15 @@ function eg_pub_product_handle( WP_REST_Request $r ) {
 				WC_Cache_Helper::invalidate_cache_group( 'product_' . $id );
 			}
 		}
+		if ( function_exists( 'eg_pub_wc_variable_apply' ) ) {
+			foreach ( eg_pub_wc_variable_apply( $id, $c, $lang, $dry_run, $notes ) as $key => $change ) {
+				$row['changes'][ $key ] = $change;
+			}
+		}
 		$done[] = $row;
+	}
+	if ( ! $dry_run && function_exists( 'eg_pub_wc_link_variations' ) ) {
+		eg_pub_wc_link_variations( wp_list_pluck( $done, 'id' ) );
 	}
 
 	if ( ! $dry_run ) {
@@ -623,6 +665,7 @@ function eg_pub_product_handle( WP_REST_Request $r ) {
 		'ok'       => true,
 		'dry_run'  => $dry_run,
 		'created'  => $created,
+		'translated' => $translated,
 		'count'    => count( $done ),
 		'products' => $done,
 		'message'  => implode( ' | ', $notes ),

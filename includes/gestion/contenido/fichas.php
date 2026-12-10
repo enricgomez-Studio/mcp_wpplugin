@@ -454,7 +454,9 @@ function eg_pub_item_elementor_images( $node, $pairs, &$count ) {
 }
 
 /**
- * `create` ({"post_type", "title", "slug"?, "status"?}) crea la entrada (en borrador si no se dice otro estado) y
+ * `create` ({"post_type", "title", "slug"?, "status"?, "lang"?, "translation_of"?, "copy"?}) crea la entrada (en borrador si no se dice otro estado) y
+ * con lang + translation_of (ID del original, mismo tipo) la enlaza en WPML como traducción del original; salvo copy: false,
+ * copia del original el contenido, el extracto, los campos (JetEngine, Elementor, imagen…) y los términos traducidos. Después
  * devuelve su ID; el resto de la petición (set, meta, acf, featured_image) se le aplica después. Con dry_run solo
  * comprueba el tipo y devuelve lo que crearía. No crea adjuntos, revisiones ni tipos que no existan.
  */
@@ -472,11 +474,77 @@ function eg_pub_item_create( array $create, $dry_run ) {
 		return eg_pub_error( 'eg_status', 'create.status debe ser draft, publish, private o pending.' );
 	}
 	$data = array( 'post_type' => $type, 'post_title' => $title, 'post_status' => $status, 'post_name' => sanitize_title( $create['slug'] ?? $title ) );
-	if ( $dry_run ) {
-		return $data;
+	// Traducción de WPML: create.lang + create.translation_of (ID del original, mismo tipo).
+	$lang   = sanitize_key( (string) ( $create['lang'] ?? '' ) );
+	$orig   = (int) ( $create['translation_of'] ?? 0 );
+	$copy   = $orig && ( ! isset( $create['copy'] ) || ! empty( $create['copy'] ) );
+	$source = null;
+	$trid   = false;
+	if ( $orig ) {
+		if ( get_post_type( $orig ) !== $type ) {
+			return eg_pub_error( 'eg_create', 'create.translation_of debe ser una entrada de tipo ' . $type . '.' );
+		}
+		if ( '' === $lang ) {
+			return eg_pub_error( 'eg_create', 'con create.translation_of hace falta create.lang.' );
+		}
+		$element = 'post_' . $type;
+		$trid    = apply_filters( 'wpml_element_trid', null, $orig, $element );
+		$source  = apply_filters( 'wpml_element_language_code', null, array( 'element_id' => $orig, 'element_type' => $type ) );
+		$exists  = (int) apply_filters( 'wpml_object_id', $orig, $type, false, $lang );
+		if ( $exists && $exists !== $orig ) {
+			return eg_pub_error( 'eg_create', 'El original ' . $orig . ' ya tiene traducción en ' . $lang . ': ' . $exists . '. Edítala con id.' );
+		}
+		if ( $source === $lang ) {
+			return eg_pub_error( 'eg_create', 'El original ya está en ' . $lang . '.' );
+		}
 	}
-	$id = wp_insert_post( $data + array( 'post_author' => get_current_user_id() ), true );
-	return is_wp_error( $id ) ? eg_pub_error( 'eg_create', $id->get_error_message() ) : (int) $id;
+	if ( $dry_run ) {
+		return $data + array( 'lang' => $lang, 'translation_of' => $orig, 'trid' => $trid, 'source_lang' => $source, 'copy' => $copy );
+	}
+	if ( $copy ) {
+		$o = get_post( $orig );
+		$data['post_content'] = $o->post_content;
+		$data['post_excerpt'] = $o->post_excerpt;
+		$data['post_parent']  = $o->post_parent ? (int) apply_filters( 'wpml_object_id', $o->post_parent, $type, true, $lang ) : 0;
+		$data['menu_order']   = $o->menu_order;
+	}
+	$id = wp_insert_post( wp_slash( $data + array( 'post_author' => get_current_user_id() ) ), true );
+	if ( is_wp_error( $id ) ) {
+		return eg_pub_error( 'eg_create', $id->get_error_message() );
+	}
+	if ( '' !== $lang ) {
+		do_action( 'wpml_set_element_language_details', array(
+			'element_id'           => (int) $id,
+			'element_type'         => 'post_' . $type,
+			'trid'                 => $trid ?: false,
+			'language_code'        => $lang,
+			'source_language_code' => $orig ? $source : null,
+		) );
+	}
+	if ( $copy ) {
+		// Campos (JetEngine, Elementor, imagen destacada…) y términos traducidos al idioma nuevo.
+		$skip = array( '_edit_lock', '_edit_last', '_wp_old_slug', '_wp_old_date', '_icl_lang_duplicate_of', '_wpml_media_duplicate', '_wpml_media_featured' );
+		foreach ( get_post_meta( $orig ) as $key => $values ) {
+			if ( in_array( $key, $skip, true ) || 0 === strpos( $key, '_icl_' ) ) {
+				continue;
+			}
+			delete_post_meta( $id, $key );
+			foreach ( $values as $v ) {
+				add_post_meta( $id, $key, wp_slash( maybe_unserialize( $v ) ) );
+			}
+		}
+		foreach ( get_object_taxonomies( $type ) as $tax ) {
+			$terms = wp_get_object_terms( $orig, $tax, array( 'fields' => 'ids', 'suppress_filters' => true ) );
+			if ( is_wp_error( $terms ) || ! $terms ) {
+				continue;
+			}
+			$mapped = array_map( function ( $t ) use ( $tax, $lang ) {
+				return (int) apply_filters( 'wpml_object_id', (int) $t, $tax, true, $lang );
+			}, $terms );
+			wp_set_object_terms( $id, array_values( array_unique( $mapped ) ), $tax );
+		}
+	}
+	return (int) $id;
 }
 
 /**

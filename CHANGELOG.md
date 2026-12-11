@@ -10,6 +10,11 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.152.1 · 11/12/2026 · PR (Claude, a petición de Enric)
+
+- `/redirect` con Redirection: al actualizar una redirección que ya existía con ese origen, la reactiva si estaba desactivada. Antes devolvía `updated: true`, pero la redirección seguía sin aplicarse y la URL daba 404. La respuesta lo indica con `reenabled: true`.
+- Gestión de la web (`redirecciones`). Webs: hotelneptuno.com (redirecciones 742-744) y todas las que usan Redirection.
+
 ## 2.152.0 · 10/12/2026 · PR (Claude, a petición de Enric)
 
 - `/item` `create` admite `lang` y `translation_of`, el ID del original, que debe ser del mismo tipo. Crea la entrada como traducción del original en WPML, con el mismo trid, idioma `lang` y el idioma del original como origen.

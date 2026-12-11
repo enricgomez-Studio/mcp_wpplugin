@@ -730,10 +730,20 @@ function eg_pub_redirect_redirection( $path, $to, $code ) {
 		'action_code' => $code,
 		'action_data' => $error ? array() : array( 'url' => esc_url_raw( $to ) ),
 	);
-	$existing = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$items} WHERE url IN (%s, %s) AND regex = 0 ORDER BY id LIMIT 1", $source, untrailingslashit( $source ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	$reenabled = false;
+	$existing  = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$items} WHERE url IN (%s, %s) AND regex = 0 ORDER BY id LIMIT 1", $source, untrailingslashit( $source ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	if ( $existing && ( $item = Red_Item::get_by_id( $existing ) ) ) {
 		$result = $item->update( $details );
 		$id     = $existing;
+		// Una redirección desactivada en Redirection no se aplica aunque se actualice: se reactiva.
+		if ( ! is_wp_error( $result ) && 'enabled' !== $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$items} WHERE id = %d", $id ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			if ( method_exists( $item, 'enable' ) ) {
+				$item->enable();
+			} else {
+				$wpdb->update( $items, array( 'status' => 'enabled' ), array( 'id' => $id ) );
+			}
+			$reenabled = true;
+		}
 	} else {
 		$result = Red_Item::create( $details );
 		$id     = $result instanceof Red_Item ? (int) $result->get_id() : 0;
@@ -742,7 +752,7 @@ function eg_pub_redirect_redirection( $path, $to, $code ) {
 		$message = is_wp_error( $result ) ? $result->get_error_message() : 'sin ID';
 		return eg_pub_error( 'eg_redirect', 'Redirection no ha guardado la redirección de ' . $source . ': ' . $message, 409 );
 	}
-	return new WP_REST_Response( array( 'ok' => true, 'plugin' => 'redirection', 'id' => $id, 'updated' => (bool) $existing, 'from' => $source, 'to' => $error ? '' : esc_url_raw( $to ), 'code' => $code ), 200 );
+	return new WP_REST_Response( array( 'ok' => true, 'plugin' => 'redirection', 'id' => $id, 'updated' => (bool) $existing, 'reenabled' => $reenabled, 'from' => $source, 'to' => $error ? '' : esc_url_raw( $to ), 'code' => $code ), 200 );
 }
 
 /**

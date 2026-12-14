@@ -239,6 +239,10 @@ function eg_pub_report_php_in_uploads() {
 			if ( ++$seen > 20000 ) {
 				break;
 			}
+			// Las copias de seguridad que guarda el actualizador GPL (uploads/gplau-backups) son plugins enteros: no cuentan.
+			if ( false !== strpos( wp_normalize_path( $file->getPathname() ), '/gplau-backups/' ) ) {
+				continue;
+			}
 			if ( preg_match( '/\.(php\d?|phtml|phar)$/i', $file->getFilename() ) && 'index.php' !== $file->getFilename() ) {
 				$found[] = str_replace( wp_normalize_path( $base ) . '/', '', wp_normalize_path( $file->getPathname() ) );
 				if ( count( $found ) >= 20 ) {

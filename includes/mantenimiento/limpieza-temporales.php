@@ -135,5 +135,15 @@ function eg_pub_mant_leftovers() {
 			}
 		}
 	}
+	// Copias que guarda el actualizador GPL antes de cada actualización: no se borran, pero se informa de su tamaño.
+	$uploads = wp_get_upload_dir();
+	$gpl     = ( $uploads['basedir'] ?? '' ) . '/gplau-backups';
+	if ( is_dir( $gpl ) ) {
+		$out[] = array(
+			'ruta'  => str_replace( wp_normalize_path( WP_CONTENT_DIR ) . '/', '', wp_normalize_path( $gpl ) ),
+			'bytes' => eg_pub_mant_size( $gpl ),
+			'nota'  => 'copias del actualizador GPL',
+		);
+	}
 	return $out;
 }

@@ -10,6 +10,13 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.153.0 · 14/12/2026 · PR (Claude, a petición de Enric)
+
+- Registro de actualizaciones con el nuevo proveedor GPL. Las que lanza GPL Auto Updater (`gplau-client`, gplplugins.club), o el antiguo GPL Downloads Auto Updater, se apuntan con `origen: gpl`. Las de ManageWP (plugin Worker) se apuntan con `origen: managewp`. Se detecta por el código que llama al actualizador, tanto en las automáticas (cron) como desde su pantalla, y si hay usuario se guarda en `detalle`.
+- `paquete`: si el actualizador no da una URL, ya no se guarda un valor sin sentido (p. ej. «plugin»); con el actualizador GPL pone `gplplugins.club`.
+- Informe: los PHP de `uploads/gplau-backups`, las copias que guarda el actualizador GPL, ya no salen como «PHP en uploads». La carpeta aparece en `limpieza.restos_para_revisar` con su tamaño, y no se borra.
+- Informe y mantenimiento (`registro`, `informe`, `limpieza-temporales`). Webs: todas (hotelmiamicalella.com, primera con GPL Auto Updater).
+
 ## 2.152.1 · 11/12/2026 · PR (Claude, a petición de Enric)
 
 - `/redirect` con Redirection: al actualizar una redirección que ya existía con ese origen, la reactiva si estaba desactivada. Antes devolvía `updated: true`, pero la redirección seguía sin aplicarse y la URL daba 404. La respuesta lo indica con `reenabled: true`.

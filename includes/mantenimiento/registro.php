@@ -89,6 +89,10 @@ function eg_pub_mant_snapshot() {
  * actualizador de un plugin; una petición sin usuario que no es cron ni nuestra suele ser un gestor remoto (ManageWP).
  */
 function eg_pub_mant_origin() {
+	$caller = eg_pub_mant_caller();
+	if ( $caller ) {
+		return $caller;
+	}
 	if ( defined( 'WP_CLI' ) && WP_CLI ) {
 		return 'wp-cli';
 	}
@@ -102,6 +106,28 @@ function eg_pub_mant_origin() {
 		return 'wp-admin';
 	}
 	return 'remoto';
+}
+
+/**
+ * Quién ha lanzado la actualización, según el código que la llama: el actualizador del proveedor GPL
+ * (GPL Auto Updater de gplplugins.club, o el antiguo GPL Downloads Auto Updater) o ManageWP (plugin Worker).
+ * Devuelve 'gpl', 'managewp' o ''. Sirve igual si la actualización es automática (cron) o desde su pantalla.
+ */
+function eg_pub_mant_caller() {
+	$map = array(
+		'/plugins/gplau-client/'      => 'gpl',
+		'/plugins/gpl-update-client/' => 'gpl',
+		'/plugins/worker/'            => 'managewp',
+	);
+	foreach ( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS ) as $frame ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+		$file = isset( $frame['file'] ) ? wp_normalize_path( $frame['file'] ) : '';
+		foreach ( $map as $needle => $who ) {
+			if ( '' !== $file && false !== strpos( $file, $needle ) ) {
+				return $who;
+			}
+		}
+	}
+	return '';
 }
 
 /** Apunta una fila en el registro. */
@@ -121,7 +147,7 @@ function eg_pub_mant_log( array $row ) {
 		'resultado'       => 'ok',
 		'detalle'         => '',
 	) );
-	if ( '' === $row['detalle'] && 'wp-admin' === $row['origen'] && is_user_logged_in() ) {
+	if ( '' === $row['detalle'] && in_array( $row['origen'], array( 'wp-admin', 'gpl', 'managewp' ), true ) && is_user_logged_in() ) {
 		$row['detalle'] = 'Usuario: ' . wp_get_current_user()->user_login;
 	}
 	foreach ( array( 'tipo' => 20, 'accion' => 20, 'slug' => 191, 'nombre' => 255, 'version_antes' => 50, 'version_despues' => 50, 'origen' => 40, 'paquete' => 191 ) as $k => $len ) {
@@ -186,6 +212,10 @@ function eg_pub_mant_sync( $origin = '' ) {
 /* De dónde se descarga cada paquete (solo el dominio: la URL puede llevar claves de licencia). */
 add_filter( 'upgrader_pre_download', function ( $reply, $package, $upgrader = null, $hook_extra = array() ) {
 	$host = is_string( $package ) ? (string) wp_parse_url( $package, PHP_URL_HOST ) : '';
+	if ( false === strpos( $host, '.' ) ) {
+		// No es una URL (p. ej. un paquete local o un identificador del actualizador): se apunta quién lo trae.
+		$host = 'gpl' === eg_pub_mant_caller() ? 'gplplugins.club' : '';
+	}
 	if ( $host ) {
 		if ( ! empty( $hook_extra['plugin'] ) ) {
 			$GLOBALS['eg_pub_mant_packages'][ 'plugin:' . $hook_extra['plugin'] ] = $host;

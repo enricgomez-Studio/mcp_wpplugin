@@ -1,0 +1,55 @@
+<?php
+// Campos de eventos: preferencias WPML (copiar/traducir) y valores traducidos.
+global $sitepress, $wpdb;
+$copy = ['fecha_inicio','fecha_fin','estado','participantes','tipo_gestion','destacado','video_youtube','video_youtube_2','web_externa','galeria'];
+$trans = ['ciudad','pais','participantes_texto','organizador','etiqueta'];
+$tm = $sitepress->get_setting('translation-management');
+foreach ($copy as $k)  { $tm['custom_fields_translation'][$k] = 1; }
+foreach ($trans as $k) { $tm['custom_fields_translation'][$k] = 2; }
+$sitepress->set_setting('translation-management', $tm, true);
+$D = [
+'Nueva Zelanda'=>['ca'=>'Nova Zelanda','en-gb'=>'New Zealand','de'=>'Neuseeland','fr'=>'Nouvelle-Zélande','it'=>'Nuova Zelanda'],
+'≈10.000 personas'=>['ca'=>'≈10.000 persones','en-gb'=>'≈10,000 people','de'=>'≈10.000 Personen','fr'=>'≈10 000 personnes','it'=>'≈10.000 persone'],
+'Julio 2024'=>['ca'=>'Juliol 2024','en-gb'=>'July 2024','de'=>'Juli 2024','fr'=>'Juillet 2024','it'=>'Luglio 2024'],
+'Suecia'=>['ca'=>'Suècia','en-gb'=>'Sweden','de'=>'Schweden','fr'=>'Suède','it'=>'Svezia'],
+'≈8.000 personas'=>['ca'=>'≈8.000 persones','en-gb'=>'≈8,000 people','de'=>'≈8.000 Personen','fr'=>'≈8 000 personnes','it'=>'≈8.000 persone'],
+'Agosto 2026'=>['ca'=>'Agost 2026','en-gb'=>'August 2026','de'=>'August 2026','fr'=>'Août 2026','it'=>'Agosto 2026'],
+'Austria'=>['ca'=>'Àustria','en-gb'=>'Austria','de'=>'Österreich','fr'=>'Autriche','it'=>'Austria'],
+'Varios miles de personas'=>['ca'=>'Diversos milers de persones','en-gb'=>'Several thousand people','de'=>'Mehrere Tausend Personen','fr'=>'Plusieurs milliers de personnes','it'=>'Diverse migliaia di persone'],
+'España'=>['ca'=>'Espanya','en-gb'=>'Spain','de'=>'Spanien','fr'=>'Espagne','it'=>'Spagna'],
+'1.000 a 2.000 participantes'=>['ca'=>'1.000 a 2.000 participants','en-gb'=>'1,000 to 2,000 participants','de'=>'1.000 bis 2.000 Teilnehmer','fr'=>'1 000 à 2 000 participants','it'=>'Da 1.000 a 2.000 partecipanti'],
+'Calella · desde 2012'=>['ca'=>'Calella · des del 2012','en-gb'=>'Calella · since 2012','de'=>'Calella · seit 2012','fr'=>'Calella · depuis 2012','it'=>'Calella · dal 2012'],
+'Barcelona'=>['ca'=>'Barcelona','en-gb'=>'Barcelona','de'=>'Barcelona','fr'=>'Barcelone','it'=>'Barcellona'],
+'Málaga'=>['ca'=>'Màlaga','en-gb'=>'Málaga','de'=>'Málaga','fr'=>'Malaga','it'=>'Malaga'],
+'Málaga · 2026'=>['ca'=>'Màlaga · 2026','en-gb'=>'Málaga · 2026','de'=>'Málaga · 2026','fr'=>'Malaga · 2026','it'=>'Malaga · 2026'],
+'Calella · desde 2024'=>['ca'=>'Calella · des del 2024','en-gb'=>'Calella · since 2024','de'=>'Calella · seit 2024','fr'=>'Calella · depuis 2024','it'=>'Calella · dal 2024'],
+'Calella · rockabilly'=>['ca'=>'Calella · rockabilly','en-gb'=>'Calella · rockabilly','de'=>'Calella · Rockabilly','fr'=>'Calella · rockabilly','it'=>'Calella · rockabilly'],
+'Calella · música'=>['ca'=>'Calella · música','en-gb'=>'Calella · music','de'=>'Calella · Musik','fr'=>'Calella · musique','it'=>'Calella · musica'],
+'≈200 personas'=>['ca'=>'≈200 persones','en-gb'=>'≈200 people','de'=>'≈200 Personen','fr'=>'≈200 personnes','it'=>'≈200 persone'],
+'Federación Española de Deportes de Hielo'=>['ca'=>"Federació Espanyola d'Esports de Gel",'en-gb'=>'Spanish Ice Sports Federation','de'=>'Spanischer Eissportverband','fr'=>'Fédération espagnole des sports de glace','it'=>'Federazione Spagnola Sport del Ghiaccio'],
+'Desde 2006'=>['ca'=>'Des del 2006','en-gb'=>'Since 2006','de'=>'Seit 2006','fr'=>'Depuis 2006','it'=>'Dal 2006'],
+'Dos veces al año'=>['ca'=>"Dues vegades l'any",'en-gb'=>'Twice a year','de'=>'Zweimal im Jahr','fr'=>'Deux fois par an','it'=>"Due volte l'anno"],
+'Francia'=>['ca'=>'França','en-gb'=>'France','de'=>'Frankreich','fr'=>'France','it'=>'Francia'],
+'Educación'=>['ca'=>'Educació','en-gb'=>'Education','de'=>'Bildung','fr'=>'Éducation','it'=>'Istruzione'],
+'Antequera (Málaga)'=>['ca'=>'Antequera (Màlaga)','en-gb'=>'Antequera (Málaga)','de'=>'Antequera (Málaga)','fr'=>'Antequera (Malaga)','it'=>'Antequera (Malaga)'],
+'Marzo 2026'=>['ca'=>'Març 2026','en-gb'=>'March 2026','de'=>'März 2026','fr'=>'Mars 2026','it'=>'Marzo 2026'],
+'Calella (Barcelona)'=>['ca'=>'Calella (Barcelona)','en-gb'=>'Calella (Barcelona)','de'=>'Calella (Barcelona)','fr'=>'Calella (Barcelone)','it'=>'Calella (Barcellona)'],
+'Mayo 2026'=>['ca'=>'Maig 2026','en-gb'=>'May 2026','de'=>'Mai 2026','fr'=>'Mai 2026','it'=>'Maggio 2026'],
+];
+$ids=[89,90,91,92,93,94,95,96,97,98,99,100,101,102,755,756];
+$n=0; $miss=[];
+foreach ($ids as $id) {
+  foreach (['ca','en-gb','de','fr','it'] as $l) {
+    $t = apply_filters('wpml_object_id', $id, 'evento', false, $l);
+    if (!$t) { $miss[]="$id/$l"; continue; }
+    foreach (array_merge($copy,$trans) as $k) {
+      $v = get_post_meta($id, $k, true);
+      if ($v === '' || $v === null) { delete_post_meta($t, $k); continue; }
+      if (in_array($k, $trans, true) && isset($D[$v][$l])) $v = $D[$v][$l];
+      update_post_meta($t, $k, $v); $n++;
+    }
+  }
+}
+echo "ok $n meta; sin traducción: ", implode(',', $miss), "\n";
+$t = apply_filters('wpml_object_id', 92, 'evento', false, 'de');
+echo "92 de: ", get_post_meta($t,'pais',true), ' / ', get_post_meta($t,'etiqueta',true), ' / ', get_post_meta($t,'participantes_texto',true), "\n";

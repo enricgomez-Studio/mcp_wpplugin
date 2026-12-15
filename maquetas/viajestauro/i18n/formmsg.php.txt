@@ -1,0 +1,22 @@
+<?php
+// Mensajes del formulario (éxito, error, obligatorio) por idioma.
+global $wpdb;
+$es = ['Gracias, hemos recibido tu mensaje. Te respondemos muy pronto.','No se ha podido enviar. Inténtalo de nuevo o llámanos al +34 93 769 06 55.','Este campo es obligatorio.'];
+$T = [
+ 'ca'=>["Gràcies, hem rebut el teu missatge. Et responem molt aviat.","No s'ha pogut enviar. Torna-ho a provar o truca'ns al +34 93 769 06 55.","Aquest camp és obligatori."],
+ 'en-gb'=>["Thank you, we have received your message. We will get back to you very soon.","Your message could not be sent. Please try again or call us on +34 93 769 06 55.","This field is required."],
+ 'de'=>["Vielen Dank, wir haben Ihre Nachricht erhalten. Wir melden uns in Kürze bei Ihnen.","Die Nachricht konnte nicht gesendet werden. Bitte versuchen Sie es erneut oder rufen Sie uns an: +34 93 769 06 55.","Dieses Feld ist erforderlich."],
+ 'fr'=>["Merci, nous avons bien reçu votre message. Nous vous répondrons très bientôt.","L'envoi a échoué. Veuillez réessayer ou nous appeler au +34 93 769 06 55.","Ce champ est obligatoire."],
+ 'it'=>["Grazie, abbiamo ricevuto il tuo messaggio. Ti risponderemo molto presto.","Impossibile inviare il messaggio. Riprova o chiamaci al +34 93 769 06 55.","Questo campo è obbligatorio."],
+];
+foreach ($T as $l => $tr) {
+  $map = array_combine($es, $tr);
+  $ids = $wpdb->get_col($wpdb->prepare("SELECT element_id FROM {$wpdb->prefix}icl_translations WHERE language_code=%s AND element_type LIKE 'post\\_%%'", $l));
+  foreach ($ids as $pid) {
+    $raw = get_post_meta($pid, '_elementor_data', true);
+    if (!is_string($raw) || strpos($raw, '"form_fields"') === false) continue;
+    $d = json_decode($raw, true); $n = 0;
+    array_walk_recursive($d, function (&$v) use ($map, &$n) { if (is_string($v) && isset($map[$v])) { $v = $map[$v]; $n++; } });
+    if ($n) { update_post_meta($pid, '_elementor_data', wp_slash(wp_json_encode($d))); echo "$l $pid $n\n"; }
+  }
+}

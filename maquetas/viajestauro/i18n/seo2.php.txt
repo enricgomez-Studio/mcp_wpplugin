@@ -1,0 +1,40 @@
+<?php
+$m=[
+89=>['World Choir Games Auckland 2024 | Viajes Tauro','Gestión turística, hotelera y logística de los World Choir Games Auckland 2024, con unas 10.000 personas de coros de todo el mundo.','World Choir Games Auckland'],
+90=>['World Choir Games Helsingborg 2026 | Viajes Tauro','Alojamiento, transporte, catering y logística para unas 8.000 personas en los World Choir Games Helsingborg 2026, en Suecia.','World Choir Games Helsingborg'],
+91=>['World Choir Games Linz 2027 | Viajes Tauro','Ya preparamos la gestión turística y logística de los World Choir Games Linz 2027, en Austria: alojamiento y servicios para miles de cantantes.','World Choir Games Linz 2027'],
+92=>['Canta al Mar y Sing for Gold en Calella | Viajes Tauro','Festivales internacionales de canto coral en Calella que gestionamos con INTERKULTUR desde 2012: entre 1.000 y 2.000 participantes por edición.','Canta al Mar Calella'],
+93=>['Sing Along Barcelona | Viajes Tauro','Festival coral en Barcelona gestionado con INTERKULTUR: espacios, hoteles, transporte y logística para los coros participantes.','Sing Along Barcelona'],
+94=>['Sing Along Málaga 2026 | Viajes Tauro','Gestión integral del Sing Along Málaga 2026 con INTERKULTUR: espacios, alojamiento, transporte, logística y coordinación general.','Sing Along Málaga'],
+95=>['Oktoberfest de Calella | Viajes Tauro','Gestión integral del Oktoberfest de Calella desde 2024: logística, alojamientos, servicios y espacios para la fiesta de la cerveza del Maresme.','Oktoberfest Calella'],
+96=>['Screamin’ Festival de Calella | Viajes Tauro','Alojamiento y reservas de hotel para el Screamin’ Festival, el festival de rockabilly de Calella, con visitantes de toda Europa.','Screamin Festival Calella'],
+97=>['Harmonica Festival de Calella | Viajes Tauro','Gestión turística y hotelera del Harmonica Festival de Calella: alojamiento y reservas para músicos, grupos y visitantes.','Harmonica Festival Calella'],
+98=>['Congreso del centenario de la IBSF 2023 | Viajes Tauro','Organización integral del congreso mundial del centenario de la IBSF en 2023: unas 200 personas, alojamiento, salas y logística.','congreso IBSF 2023'],
+99=>['Viajes de skeleton de la FEDH | Viajes Tauro','Desde 2006 gestionamos los viajes de skeleton de la Federación Española de Deportes de Hielo: competiciones, desplazamientos y logística.','viajes skeleton FEDH'],
+100=>['Stages de tenis de mesa en Calella | Viajes Tauro','Stages de tenis de mesa para grupos locales y alemanes: entrenamientos, partidos, masterclasses, alojamiento y turismo en la Costa de Barcelona.','stages tenis de mesa'],
+101=>['Grupos de SNCF en España | Viajes Tauro','Gestionamos viajes a España para grupos vinculados a SNCF, sobre todo jubilados franceses: alojamiento, excursiones y logística.','grupos SNCF España'],
+102=>['Viajes de estudiantes y fin de carrera | Viajes Tauro','Viajes de estudiantes, viajes de fin de carrera y experiencias para grupos educativos y universitarios, organizados de principio a fin.','viajes de estudiantes'],
+755=>['Cantaquera 2026, festival coral en Antequera | Viajes Tauro','Cantaquera 2026, festival coral internacional en Antequera (Málaga): gestión turística, alojamiento y logística para los coros participantes.','Cantaquera Antequera'],
+756=>['The Factory Bike Fest en Calella | Viajes Tauro','The Factory Bike Fest, el festival de motos en la antigua fábrica Llobet-Guri de Calella: alojamiento y gestión turística para los visitantes.','Factory Bike Fest Calella'],
+];
+foreach($m as $id=>$v){ update_post_meta($id,'_yoast_wpseo_title',$v[0]); update_post_meta($id,'_yoast_wpseo_metadesc',$v[1]); update_post_meta($id,'_yoast_wpseo_focuskw',$v[2]); }
+$d=[
+120=>'Parte del equipo de Viajes Tauro y de Hoteles Catalonia se reúnen en Barcelona para preparar nuevos proyectos y servicios para grupos.',
+123=>'Sabine Fuss, de Viajes Tauro, visita el Port Olímpic de Barcelona para seleccionar los mejores restaurantes y espacios para grupos.',
+126=>'Joan Hernandez y Marc Moreno, de Viajes Tauro, visitan de noche el puerto de Barcelona a bordo de un velero para preparar nuevas propuestas.',
+129=>'Viajes Tauro y la parroquia de Calella organizan un concierto en una noche de verano en la iglesia de la ciudad.',
+132=>'On Stage Lisboa 2018 abrió la temporada de otoño de eventos de canto coral, con coros de toda Europa en la capital portuguesa.',
+144=>'Calella celebra la 7.ª edición de Canta al Mar, festival coral internacional organizado por INTERKULTUR y gestionado por Viajes Tauro.',
+175=>'Desde abril, Viajes Tauro también está en Instagram. Síguenos para ver nuestros viajes, eventos y novedades.',
+239=>'Como cada año, parte del equipo de Viajes Tauro asiste a la RDA de Colonia, una de las ferias de turismo de grupos más importantes del sector.',
+458=>'Entregamos el premio del sorteo de julio de «Calella és Solidària»: un fin de semana para dos personas, iniciativa del Ayuntamiento de Calella.',
+460=>'Entregamos el premio del sorteo de agosto de «Calella és Solidària»: un fin de semana para dos personas, iniciativa del Ayuntamiento de Calella.',
+467=>'Entregamos el premio del último sorteo de «Calella és Solidària»: un fin de semana para dos personas, iniciativa del Ayuntamiento de Calella.',
+472=>'Calella acogerá Sing for Gold, el campeonato mundial de canto coral organizado por INTERKULTUR, con la gestión de Viajes Tauro.',
+484=>'Viajes Tauro cumple 50 años organizando viajes, grupos y eventos desde Calella. Repasamos nuestra historia y lo que viene.',
+493=>'Viajes Tauro se suma a L’Estalviatge, la iniciativa de la Agència Catalana de Turisme con descuentos de hasta 150 € para viajar por Cataluña.',
+500=>'El olímpico Ander Mirambell, pionero del skeleton en España, anuncia su retirada como piloto para empezar una nueva etapa como entrenador.',
+503=>'Cientos de razones para visitar las Rías Baixas, en la costa sur de Galicia: paisajes, gastronomía, pueblos marineros y cultura.',
+];
+foreach($d as $id=>$v) update_post_meta($id,'_yoast_wpseo_metadesc',$v);
+echo "ok ",count($m)," ",count($d),"\n";

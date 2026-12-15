@@ -10,6 +10,12 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.154.0 · 15/12/2026 · PR (Claude, para Club del Viatger)
+
+- `/cpt` `queries.new`: crea una consulta del Query Builder de JetEngine copiando otra. Ejemplo: `{"queries":{"new":{"copy_from":7,"name":"…","query_id":"…","cache_query":false,"tax_query":[…]}}}`. Los cambios se aplican igual que al editar: las claves de primer nivel van a la raíz y el resto a la parte de su tipo. Admite una lista para crear varias y admite `dry_run`. Devuelve el id nuevo en `created`, que es el que va en `custom_query_id` del Listing Grid. Si no se da `query_id`, no se copia el de origen. Si el `query_id` ya lo usa otra consulta, da error.
+- Al cambiar `name` de una consulta existente, ahora se actualiza también la etiqueta que se ve en el admin.
+- Gestión de la web (`jetengine`). Webs: clubdelviatger.cat y las que usan JetEngine.
+
 ## 2.153.0 · 14/12/2026 · PR (Claude, a petición de Enric)
 
 - Registro de actualizaciones con el nuevo proveedor GPL. Las que lanza GPL Auto Updater (`gplau-client`, gplplugins.club), o el antiguo GPL Downloads Auto Updater, se apuntan con `origen: gpl`. Las de ManageWP (plugin Worker) se apuntan con `origen: managewp`. Se detecta por el código que llama al actualizador, tanto en las automáticas (cron) como desde su pantalla, y si hay usuario se guarda en `detalle`.

@@ -1,0 +1,53 @@
+<?php
+// Selector de idioma discreto en la cabecera (shortcode nativo de WPML dentro de un widget de Elementor).
+$css = <<<CSS
+selector .wpml-ls-legacy-dropdown-click{width:auto;font-family:inherit}
+selector .wpml-ls-legacy-dropdown-click a{background:transparent;border:0;color:rgba(255,255,255,.85);font-size:13px;font-weight:500;letter-spacing:.06em;padding:6px 10px;line-height:1.2}
+selector .wpml-ls-legacy-dropdown-click .wpml-ls-current-language>a{display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 26px 6px 12px}
+selector .wpml-ls-legacy-dropdown-click .wpml-ls-current-language>a:after{border:0;content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);right:12px;top:calc(50% - 5px);position:absolute}
+selector .wpml-ls-legacy-dropdown-click .wpml-ls-current-language>a:hover,selector .wpml-ls-legacy-dropdown-click a:hover{color:#FFCC70;border-color:#FFCC70}
+selector .wpml-ls-current-language>a .wpml-ls-native{font-size:0}
+selector .wpml-ls-current-language>a .wpml-ls-native:after{font-size:13px;text-transform:uppercase}
+selector .wpml-ls-item-es>a .wpml-ls-native:after{content:"ES"}
+selector .wpml-ls-item-ca>a .wpml-ls-native:after{content:"CA"}
+selector .wpml-ls-item-en-gb>a .wpml-ls-native:after,selector .wpml-ls-item-en>a .wpml-ls-native:after{content:"EN"}
+selector .wpml-ls-item-de>a .wpml-ls-native:after{content:"DE"}
+selector .wpml-ls-item-fr>a .wpml-ls-native:after{content:"FR"}
+selector .wpml-ls-item-it>a .wpml-ls-native:after{content:"IT"}
+selector .wpml-ls-sub-menu{border:0!important;background:#121A1A;border-radius:10px;padding:6px 0;min-width:150px;right:0;left:auto;box-shadow:0 10px 30px rgba(0,0,0,.35);margin-top:6px}
+selector .wpml-ls-sub-menu a{color:rgba(255,255,255,.85);padding:8px 16px;font-size:14px;letter-spacing:0}
+selector .wpml-ls-sub-menu .wpml-ls-native:after{content:none}
+selector .wpml-ls-sub-menu .wpml-ls-native{font-size:14px}
+CSS;
+$widget = [
+  'id' => 'a7c1e90', 'elType' => 'widget', 'widgetType' => 'shortcode', 'isInner' => false, 'elements' => [],
+  'settings' => [
+    'shortcode' => '[wpml_language_switcher type="custom" flags=0 native=1 translated=0 link_current=1 template="wpml-legacy-dropdown-click"]',
+    '_flex_size' => 'none', '_element_width' => 'auto',
+    '_margin' => ['unit'=>'px','top'=>'0','right'=>'0','bottom'=>'0','left'=>'8','isLinked'=>false],
+    'custom_css' => $css,
+  ],
+];
+function vt_insert(&$els, $w) {
+  foreach ($els as &$e) {
+    if (($e['id'] ?? '') === '1efab24') {
+      $e['elements'] = array_values(array_filter($e['elements'], fn($x) => ($x['id'] ?? '') !== 'a7c1e90'));
+      $e['elements'][] = $w; return true;
+    }
+    if (!empty($e['elements']) && vt_insert($e['elements'], $w)) return true;
+  }
+  return false;
+}
+$ids = [39];
+foreach (['ca','en-gb','de','fr','it'] as $l) { $t = apply_filters('wpml_object_id', 39, 'elementor_library', false, $l); if ($t) $ids[] = $t; }
+foreach ($ids as $id) {
+  $data = json_decode(get_post_meta($id, '_elementor_data', true), true);
+  $ok = vt_insert($data, $widget);
+  update_post_meta($id, '_elementor_data', wp_slash(wp_json_encode($data)));
+  delete_post_meta($id, '_elementor_css');
+  echo $id, $ok ? ' ok' : ' NO', "\n";
+}
+// Sin selector automático en el pie ni en los menús (solo el de la cabecera).
+global $sitepress;
+$s = $sitepress->get_setting('language_selector_footer'); echo 'footer_ls ', json_encode($s), "\n";
+$ls = get_option('icl_sitepress_settings')['languages_order'] ?? null; echo 'order ', json_encode($ls), "\n";

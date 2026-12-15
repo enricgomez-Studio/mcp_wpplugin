@@ -1,0 +1,22 @@
+<?php
+// Enlaces relativos a páginas legales (y otras de ES) dentro de traducciones -> URL del idioma.
+global $wpdb;
+$dir = ['ca'=>'ca','en-gb'=>'en','de'=>'de','fr'=>'fr','it'=>'it'];
+$pages = [21=>'aviso-legal',22=>'politica-de-privacidad',23=>'politica-de-cookies',19=>'contacto',14=>'quienes-somos',15=>'servicios',16=>'eventos',17=>'cambio-moneda',18=>'blog',20=>'agencias'];
+$tot = 0;
+foreach ($dir as $l => $d) {
+  $map = [];
+  foreach ($pages as $id => $slug) {
+    $t = apply_filters('wpml_object_id', $id, 'page', false, $l); if (!$t) continue;
+    $map['href=\"/'.$slug.'/\"'] = 'href=\"/'.$d.'/'.get_post_field('post_name', $t).'/\"';
+    $map['href="/'.$slug.'/"'] = 'href="/'.$d.'/'.get_post_field('post_name', $t).'/"';
+  }
+  $ids = $wpdb->get_col($wpdb->prepare("SELECT element_id FROM {$wpdb->prefix}icl_translations WHERE language_code=%s AND element_type LIKE 'post\\_%%'", $l));
+  foreach ($ids as $pid) {
+    $raw = get_post_meta($pid, '_elementor_data', true);
+    if (is_string($raw) && $raw !== '') { $new = strtr($raw, $map); if ($new !== $raw) { update_post_meta($pid, '_elementor_data', wp_slash($new)); delete_post_meta($pid, '_elementor_css'); echo "$l $pid elementor\n"; $tot++; } }
+    $c = get_post_field('post_content', $pid); $nc = strtr($c, $map);
+    if ($nc !== $c) { $wpdb->update($wpdb->posts, ['post_content'=>$nc], ['ID'=>$pid]); clean_post_cache($pid); echo "$l $pid content\n"; $tot++; }
+  }
+}
+echo "total $tot\n";

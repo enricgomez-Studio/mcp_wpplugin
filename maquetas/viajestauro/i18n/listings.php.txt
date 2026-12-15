@@ -1,0 +1,32 @@
+<?php
+// Traduce los listados JetEngine 743 (tarjeta oscura) y 744 (destacado) a todos los idiomas.
+$T = [
+ 'ca'=>['Ver el evento'=>"Veure l'esdeveniment",'>Lugar<'=>'>Lloc<','>Participantes<'=>'>Participants<','>Con<'=>'>Amb<','"Evento"'=>'"Esdeveniment"','tarjeta oscura'=>'targeta fosca','destacado'=>'destacat','Eventos'=>'Esdeveniments'],
+ 'en-gb'=>['Ver el evento'=>'View event','>Lugar<'=>'>Location<','>Participantes<'=>'>Participants<','>Con<'=>'>With<','"Evento"'=>'"Event"','tarjeta oscura'=>'dark card','destacado'=>'featured','Eventos'=>'Events'],
+ 'de'=>['Ver el evento'=>'Event ansehen','>Lugar<'=>'>Ort<','>Participantes<'=>'>Teilnehmer<','>Con<'=>'>Mit<','"Evento"'=>'"Event"','tarjeta oscura'=>'dunkle Karte','destacado'=>'hervorgehoben','Eventos'=>'Events'],
+ 'fr'=>['Ver el evento'=>"Voir l'événement",'>Lugar<'=>'>Lieu<','>Participantes<'=>'>Participants<','>Con<'=>'>Avec<','"Evento"'=>'"Événement"','tarjeta oscura'=>'carte sombre','destacado'=>'à la une','Eventos'=>'Événements'],
+ 'it'=>['Ver el evento'=>"Vedi l'evento",'>Lugar<'=>'>Luogo<','>Participantes<'=>'>Partecipanti<','>Con<'=>'>Con<','"Evento"'=>'"Evento"','tarjeta oscura'=>'scheda scura','destacado'=>'in evidenza','Eventos'=>'Eventi'],
+];
+foreach ([743,744] as $src) {
+  $p = get_post($src); $trid = apply_filters('wpml_element_trid', null, $src, 'post_jet-engine');
+  if (!$trid) { do_action('wpml_set_element_language_details', ['element_id'=>$src,'element_type'=>'post_jet-engine','trid'=>false,'language_code'=>'es']); $trid = apply_filters('wpml_element_trid', null, $src, 'post_jet-engine'); }
+  $meta = get_post_meta($src);
+  foreach ($T as $l => $map) {
+    $ex = apply_filters('wpml_object_id', $src, 'jet-engine', false, $l);
+    if ($ex && $ex != $src) { $id = $ex; } else {
+      $id = wp_insert_post(['post_type'=>'jet-engine','post_status'=>'publish','post_title'=>strtr($p->post_title,$map),'post_name'=>$p->post_name.'-'.$l], true);
+      if (is_wp_error($id)) { echo "ERR $src $l\n"; continue; }
+    }
+    wp_update_post(['ID'=>$id,'post_title'=>strtr($p->post_title,$map)]);
+    foreach ($meta as $k => $vals) {
+      if (in_array($k, ['_edit_lock','_edit_last','_elementor_css'])) continue;
+      $v = maybe_unserialize($vals[0]);
+      if ($k === '_elementor_data') { $v = wp_slash(strtr($v, array_map(fn($x)=>str_replace('"','\\"',$x), array_combine(array_map(fn($x)=>str_replace('"','\\"',$x), array_keys($map)), $map)))); }
+      elseif (is_string($v)) $v = wp_slash($v);
+      update_post_meta($id, $k, $v);
+    }
+    do_action('wpml_set_element_language_details', ['element_id'=>$id,'element_type'=>'post_jet-engine','trid'=>$trid,'language_code'=>$l,'source_language_code'=>'es']);
+    $d = get_post_meta($id,'_elementor_data',true);
+    echo "$src $l -> $id ", (strpos($d,'Ver el evento')===false?'ok':'ES!'), "\n";
+  }
+}

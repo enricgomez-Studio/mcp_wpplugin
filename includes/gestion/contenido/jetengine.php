@@ -23,7 +23,8 @@
  * y vacía la caché de WP Rocket. Con dry_run solo dice qué cambiaría. `queries_full: true` devuelve además todos los
  * ajustes de cada consulta (meta_query, tax_query, caché…), para ver por qué una entrada no sale en un listado.
  * Las claves de primer nivel de la consulta (`cache_query`, `cache_expires`, `name`…) se escriben en la raíz; también
- * se puede forzar con `{"<id>": {"_root": {…}}}`.
+ * se puede forzar con `{"<id>": {"_root": {…}}}`. `{"new": {"copy_from": <id>, "name": …, "query_id": …, …}}` (o una lista)
+ * crea una consulta nueva copiando otra y aplicando los mismos cambios; devuelve su id en `created`. Admite dry_run.
  * `jetmenu_cache` (true|false) cambia la opción «Usar caché de plantillas» de JetMenu y vacía su caché de plantillas;
  * `"clear"` solo la vacía. Admite dry_run. No necesita JetEngine.
  * `rewrite` (`{"<post_type>": "<base>"}`) cambia la base de las URL de un CPT ya registrado, de JetEngine o de CPT UI
@@ -558,61 +559,50 @@ function eg_pub_cpt_listing( $l ) {
 /**
  * Consultas del Query Builder de JetEngine (tabla jet_post_types, estado «query»). `$set` = true solo lista;
  * `{"<id>": {ajuste: valor}}` cambia esos ajustes dentro de la parte de su tipo (posts, terms, users…).
+ * `{"new": {"copy_from": <id>, …}}` (o una lista de ellos) crea una consulta nueva copiando otra y aplicando los cambios.
  */
 function eg_pub_jet_queries( $set, $dry_run, $full = false ) {
 	global $wpdb;
 	$table = $wpdb->prefix . 'jet_post_types';
-	$rows  = $wpdb->get_results( "SELECT id, slug, labels, args FROM {$table} WHERE status = 'query' ORDER BY id", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	$keys  = array( 'post_type', 'posts_per_page', 'post_status', 'orderby', 'order', 'number', 'taxonomy', 'paged', 'offset' );
-	$root_keys = array( 'cache_query', 'cache_expires', 'name', 'description', 'query_id', 'api_access', 'api_access_cap', 'api_access_role', 'api_endpoint', 'api_namespace', 'api_path', 'show_preview', 'preview_page', 'preview_query_string' );
 	$out   = array( 'ok' => true, 'dry_run' => $dry_run, 'queries' => array(), 'changed' => array() );
 	$set   = is_array( $set ) ? $set : array();
+
+	// Consultas nuevas copiando otra.
+	if ( isset( $set['new'] ) ) {
+		$news = is_array( $set['new'] ) && isset( $set['new'][0] ) ? $set['new'] : array( $set['new'] );
+		unset( $set['new'] );
+		$out['created'] = array();
+		foreach ( $news as $n ) {
+			$out['created'][] = eg_pub_jet_query_create( (array) $n, $dry_run );
+		}
+		foreach ( $out['created'] as $c ) {
+			if ( empty( $c['ok'] ) ) {
+				$out['ok'] = false;
+			}
+		}
+	}
+
+	$rows = $wpdb->get_results( "SELECT id, slug, labels, args FROM {$table} WHERE status = 'query' ORDER BY id", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	foreach ( (array) $rows as $row ) {
 		$args   = (array) jet_engine_safe_unserialize_array( $row['args'], 'eg_pub_jet_queries' );
 		$labels = (array) jet_engine_safe_unserialize_array( $row['labels'], 'eg_pub_jet_queries' );
 		$type   = (string) ( $args['query_type'] ?? '' );
-		$part   = ( '' !== $type && isset( $args[ $type ] ) && is_array( $args[ $type ] ) ) ? $args[ $type ] : array();
 		$id     = (string) (int) $row['id'];
 		if ( isset( $set[ $id ] ) && is_array( $set[ $id ] ) && '' !== $type ) {
-			// Claves de primer nivel (caché, nombre…) van a la raíz; el resto, a la parte de su tipo (posts, terms…).
-			$root_set = isset( $set[ $id ]['_root'] ) && is_array( $set[ $id ]['_root'] ) ? $set[ $id ]['_root'] : array();
-			$part_set = array();
-			foreach ( $set[ $id ] as $k => $v ) {
-				if ( '_root' === $k ) {
-					continue;
-				}
-				$k = sanitize_key( $k );
-				if ( in_array( $k, $root_keys, true ) || ( array_key_exists( $k, $args ) && ! is_array( $args[ $k ] ) && 'query_type' !== $k && $type !== $k && ! array_key_exists( $k, $part ) ) ) {
-					$root_set[ $k ] = $v;
-				} else {
-					$part_set[ $k ] = $v;
-				}
+			$res  = eg_pub_jet_query_apply( $args, $set[ $id ] );
+			$args = $res['args'];
+			$data = array( 'args' => maybe_serialize( $args ) );
+			if ( isset( $res['after']['_root.name'] ) && is_scalar( $res['after']['_root.name'] ) ) {
+				$labels['name'] = (string) $res['after']['_root.name'];
+				$data['labels'] = maybe_serialize( $labels );
 			}
-			$before = array();
-			foreach ( $part_set as $k => $v ) {
-				if ( array_key_exists( $k, $part ) ) {
-					$before[ $k ] = $part[ $k ];
-				}
-				$part[ $k ] = is_scalar( $v ) ? $v : (array) $v;
-			}
-			foreach ( $root_set as $k => $v ) {
-				$k = sanitize_key( $k );
-				if ( 'query_type' === $k || $type === $k ) {
-					continue;
-				}
-				$before[ '_root.' . $k ] = $args[ $k ] ?? null;
-				$args[ $k ]              = is_scalar( $v ) ? $v : (array) $v;
-			}
-			$args[ $type ] = $part;
 			if ( ! $dry_run ) {
-				$wpdb->update( $table, array( 'args' => maybe_serialize( $args ) ), array( 'id' => (int) $row['id'] ) );
+				$wpdb->update( $table, $data, array( 'id' => (int) $row['id'] ) );
 			}
-			$after = $part_set;
-			foreach ( $root_set as $k => $v ) {
-				$after[ '_root.' . sanitize_key( $k ) ] = $v;
-			}
-			$out['changed'][] = array( 'id' => (int) $id, 'before' => (object) $before, 'after' => (object) $after );
+			$out['changed'][] = array( 'id' => (int) $id, 'before' => (object) $res['before'], 'after' => (object) $res['after'] );
 		}
+		$part             = ( '' !== $type && isset( $args[ $type ] ) && is_array( $args[ $type ] ) ) ? $args[ $type ] : array();
 		$out['queries'][] = array(
 			'id'       => (int) $id,
 			'name'     => (string) ( $labels['name'] ?? ( $args['name'] ?? $row['slug'] ) ),
@@ -628,9 +618,112 @@ function eg_pub_jet_queries( $set, $dry_run, $full = false ) {
 	if ( $missing ) {
 		$out['missing'] = $missing;
 	}
-	if ( $out['changed'] && ! $dry_run && function_exists( 'rocket_clean_domain' ) ) {
+	if ( ( $out['changed'] || ! empty( $out['created'] ) ) && ! $dry_run && function_exists( 'rocket_clean_domain' ) ) {
 		rocket_clean_domain();
 	}
+	return $out;
+}
+
+/**
+ * Aplica cambios a los args de una consulta: las claves de primer nivel (caché, nombre, query_id…) van a la raíz;
+ * el resto, a la parte de su tipo (posts, terms…). `_root` fuerza la raíz. Devuelve args, before y after.
+ */
+function eg_pub_jet_query_apply( array $args, array $changes ) {
+	$root_keys = array( 'cache_query', 'cache_expires', 'name', 'description', 'query_id', 'api_access', 'api_access_cap', 'api_access_role', 'api_endpoint', 'api_namespace', 'api_path', 'show_preview', 'preview_page', 'preview_query_string' );
+	$type      = (string) ( $args['query_type'] ?? '' );
+	$part      = ( '' !== $type && isset( $args[ $type ] ) && is_array( $args[ $type ] ) ) ? $args[ $type ] : array();
+	$root_set  = isset( $changes['_root'] ) && is_array( $changes['_root'] ) ? $changes['_root'] : array();
+	$part_set  = array();
+	foreach ( $changes as $k => $v ) {
+		if ( '_root' === $k ) {
+			continue;
+		}
+		$k = sanitize_key( $k );
+		if ( in_array( $k, $root_keys, true ) || ( array_key_exists( $k, $args ) && ! is_array( $args[ $k ] ) && 'query_type' !== $k && $type !== $k && ! array_key_exists( $k, $part ) ) ) {
+			$root_set[ $k ] = $v;
+		} else {
+			$part_set[ $k ] = $v;
+		}
+	}
+	$before = array();
+	foreach ( $part_set as $k => $v ) {
+		if ( array_key_exists( $k, $part ) ) {
+			$before[ $k ] = $part[ $k ];
+		}
+		$part[ $k ] = is_scalar( $v ) ? $v : (array) $v;
+	}
+	$after = $part_set;
+	foreach ( $root_set as $k => $v ) {
+		$k = sanitize_key( $k );
+		if ( 'query_type' === $k || $type === $k ) {
+			continue;
+		}
+		$before[ '_root.' . $k ] = $args[ $k ] ?? null;
+		$args[ $k ]              = is_scalar( $v ) ? $v : (array) $v;
+		$after[ '_root.' . $k ]  = $v;
+	}
+	if ( '' !== $type ) {
+		$args[ $type ] = $part;
+	}
+	return array( 'args' => $args, 'before' => $before, 'after' => $after );
+}
+
+/**
+ * Crea una consulta del Query Builder copiando la fila de `copy_from` y aplicando el resto de claves como cambios.
+ * Comprueba que el query_id no lo use otra consulta.
+ */
+function eg_pub_jet_query_create( array $n, $dry_run ) {
+	global $wpdb;
+	$table = $wpdb->prefix . 'jet_post_types';
+	$from  = (int) ( $n['copy_from'] ?? 0 );
+	unset( $n['copy_from'] );
+	if ( ! $from ) {
+		return array( 'ok' => false, 'error' => 'Falta copy_from (id de la consulta a copiar).' );
+	}
+	$src = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d AND status = 'query'", $from ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	if ( ! $src ) {
+		return array( 'ok' => false, 'copy_from' => $from, 'error' => 'No existe ninguna consulta con ese id.' );
+	}
+	$args   = (array) jet_engine_safe_unserialize_array( $src['args'], 'eg_pub_jet_query_create' );
+	$labels = (array) jet_engine_safe_unserialize_array( $src['labels'], 'eg_pub_jet_query_create' );
+	if ( '' === (string) ( $args['query_type'] ?? '' ) ) {
+		return array( 'ok' => false, 'copy_from' => $from, 'error' => 'La consulta de origen no tiene tipo.' );
+	}
+	$res  = eg_pub_jet_query_apply( $args, $n );
+	$args = $res['args'];
+
+	// Nombre: el indicado o «<origen> (copia)».
+	$name = isset( $n['name'] ) && is_scalar( $n['name'] ) ? (string) $n['name'] : ( (string) ( $labels['name'] ?? ( $args['name'] ?? 'Consulta' ) ) . ' (copia)' );
+	$labels['name'] = $name;
+	$args['name']   = $name;
+
+	// query_id único: si no se da, se quita para no duplicar el de la consulta de origen.
+	$qid = isset( $n['query_id'] ) && is_scalar( $n['query_id'] ) ? sanitize_key( (string) $n['query_id'] ) : '';
+	if ( '' === $qid ) {
+		unset( $args['query_id'] );
+	} else {
+		$args['query_id'] = $qid;
+		foreach ( (array) $wpdb->get_results( "SELECT id, args FROM {$table} WHERE status = 'query'", ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$a = (array) jet_engine_safe_unserialize_array( $r['args'], 'eg_pub_jet_query_create' );
+			if ( isset( $a['query_id'] ) && (string) $a['query_id'] === $qid ) {
+				return array( 'ok' => false, 'copy_from' => $from, 'error' => 'El query_id «' . $qid . '» ya lo usa la consulta ' . (int) $r['id'] . '.', 'existing_id' => (int) $r['id'] );
+			}
+		}
+	}
+
+	$row = $src;
+	unset( $row['id'] );
+	$row['labels'] = maybe_serialize( $labels );
+	$row['args']   = maybe_serialize( $args );
+	$out           = array( 'ok' => true, 'copy_from' => $from, 'name' => $name, 'query_id' => $args['query_id'] ?? null, 'changes' => (object) $res['after'] );
+	if ( $dry_run ) {
+		$out['id'] = null;
+		return $out;
+	}
+	if ( false === $wpdb->insert( $table, $row ) ) {
+		return array( 'ok' => false, 'copy_from' => $from, 'error' => 'No se pudo guardar: ' . $wpdb->last_error );
+	}
+	$out['id'] = (int) $wpdb->insert_id;
 	return $out;
 }
 

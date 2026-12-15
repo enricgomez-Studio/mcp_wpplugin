@@ -1,0 +1,46 @@
+<?php
+// Menú «principal» traducido a cada idioma y enlazado como traducción en WPML.
+$src = wp_get_nav_menu_object('principal');
+$items = wp_get_nav_menu_items($src->term_id);
+$trid = apply_filters('wpml_element_trid', null, $src->term_taxonomy_id, 'tax_nav_menu');
+$L = [
+ 'ca'=>['Qui som','Serveis','Esdeveniments','Canvi de moneda','Blog','Contacte','Empreses','Esdeveniments esportius','Escoles','Particulars'],
+ 'en-gb'=>['About us','Services','Events','Currency exchange','Blog','Contact','Companies','Sporting events','Schools','Individuals'],
+ 'de'=>['Über uns','Leistungen','Events','Geldwechsel','Blog','Kontakt','Unternehmen','Sportevents','Schulen','Privatkunden'],
+ 'fr'=>['Qui sommes-nous','Services','Événements','Change de devises','Blog','Contact','Entreprises','Événements sportifs','Écoles','Particuliers'],
+ 'it'=>['Chi siamo','Servizi','Eventi','Cambio valuta','Blog','Contatti','Aziende','Eventi sportivi','Scuole','Privati'],
+];
+$order = [14,15,16,17,18,19,24,25,26,27];
+foreach ($L as $l => $labels) {
+  $existing = apply_filters('wpml_object_id', $src->term_id, 'nav_menu', false, $l);
+  if ($existing && $existing != $src->term_id) { wp_delete_nav_menu($existing); }
+  $mid = wp_create_nav_menu('Principal ' . strtoupper(substr($l,0,2)));
+  if (is_wp_error($mid)) { echo $l, ' error ', $mid->get_error_message(), "\n"; continue; }
+  $m = wp_get_nav_menu_object($mid);
+  do_action('wpml_set_element_language_details', ['element_id'=>$m->term_taxonomy_id,'element_type'=>'tax_nav_menu','trid'=>$trid,'language_code'=>$l,'source_language_code'=>'es']);
+  $newids = [];
+  foreach ($items as $it) {
+    $pid = apply_filters('wpml_object_id', (int)$it->object_id, 'page', false, $l);
+    $i = array_search((int)$it->object_id, $order, true);
+    $parent = $it->menu_item_parent ? ($newids[$it->menu_item_parent] ?? 0) : 0;
+    $nid = wp_update_nav_menu_item($mid, 0, [
+      'menu-item-object-id'=>$pid, 'menu-item-object'=>'page', 'menu-item-type'=>'post_type',
+      'menu-item-title'=>$labels[$i], 'menu-item-status'=>'publish', 'menu-item-parent-id'=>$parent,
+      'menu-item-position'=>$it->menu_order, 'menu-item-classes'=>implode(' ', (array)$it->classes),
+    ]);
+    $newids[$it->ID] = $nid;
+    $lang_item = apply_filters('wpml_element_trid', null, $it->ID, 'post_nav_menu_item');
+    do_action('wpml_set_element_language_details', ['element_id'=>$nid,'element_type'=>'post_nav_menu_item','trid'=>$lang_item,'language_code'=>$l,'source_language_code'=>'es']);
+  }
+  echo $l, ' menu ', $mid, ' items ', count($newids), "\n";
+}
+// Ubicaciones: el menú traducido ocupa la misma ubicación en su idioma.
+$locs = get_theme_mod('nav_menu_locations');
+echo 'locs ', json_encode($locs), "\n";
+foreach (['ca','en-gb','de','fr','it'] as $l) {
+  do_action('wpml_switch_language', $l);
+  $html = wp_nav_menu(['menu'=>'principal','echo'=>false,'container'=>false,'depth'=>1]);
+  preg_match_all('/<a[^>]*>([^<]*)<\/a>/', $html, $mm);
+  echo $l, ': ', implode(' | ', array_slice($mm[1], 0, 6)), "\n";
+}
+do_action('wpml_switch_language', 'es');

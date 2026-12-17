@@ -10,6 +10,12 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.155.0 · 17/12/2026 · PR (Claude, a petición de Enric)
+
+- Registro de actualizaciones con el nuevo proveedor GPL, GNU Elements (plugin Autoupdate, carpeta `autoupdate/`). Sus actualizaciones se apuntan con `origen: gpl` y `paquete: gnuelements.com`. Autoupdate mete sus paquetes en las actualizaciones normales de WordPress, así que la actualización puede lanzarla WordPress en automático, ManageWP o una persona en wp-admin. En los tres casos cuenta como GPL porque el paquete viene de gnuelements.com. La detección de gplplugins.club se mantiene para las webs que aún lo tengan.
+- Limpieza: `wp-content/autoupdate-backups`, que son las copias que guarda Autoupdate y borra él mismo a los 7 días, sale en `restos_para_revisar` con su tamaño. No se borra. Tampoco cuenta como «PHP en uploads».
+- Informe y mantenimiento (`registro`, `informe`, `limpieza-temporales`). Webs: todas.
+
 ## 2.154.0 · 15/12/2026 · PR (Claude, para Club del Viatger)
 
 - `/cpt` `queries.new`: crea una consulta del Query Builder de JetEngine copiando otra. Ejemplo: `{"queries":{"new":{"copy_from":7,"name":"…","query_id":"…","cache_query":false,"tax_query":[…]}}}`. Los cambios se aplican igual que al editar: las claves de primer nivel van a la raíz y el resto a la parte de su tipo. Admite una lista para crear varias y admite `dry_run`. Devuelve el id nuevo en `created`, que es el que va en `custom_query_id` del Listing Grid. Si no se da `query_id`, no se copia el de origen. Si el `query_id` ya lo usa otra consulta, da error.

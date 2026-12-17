@@ -145,5 +145,14 @@ function eg_pub_mant_leftovers() {
 			'nota'  => 'copias del actualizador GPL',
 		);
 	}
+	// Copias de Autoupdate (GNU Elements) en wp-content/autoupdate-backups: las borra él a los 7 días.
+	$au = defined( 'AUTOUPDATE_BACKUP_DIR' ) ? (string) AUTOUPDATE_BACKUP_DIR : WP_CONTENT_DIR . '/autoupdate-backups';
+	if ( is_dir( $au ) ) {
+		$out[] = array(
+			'ruta'  => str_replace( wp_normalize_path( WP_CONTENT_DIR ) . '/', '', wp_normalize_path( $au ) ),
+			'bytes' => eg_pub_mant_size( $au ),
+			'nota'  => 'copias del actualizador GPL',
+		);
+	}
 	return $out;
 }

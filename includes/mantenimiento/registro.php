@@ -110,24 +110,43 @@ function eg_pub_mant_origin() {
 
 /**
  * Quién ha lanzado la actualización, según el código que la llama: el actualizador del proveedor GPL
- * (GPL Auto Updater de gplplugins.club, o el antiguo GPL Downloads Auto Updater) o ManageWP (plugin Worker).
- * Devuelve 'gpl', 'managewp' o ''. Sirve igual si la actualización es automática (cron) o desde su pantalla.
+ * (Autoupdate de GNU Elements; GPL Auto Updater de gplplugins.club o el antiguo GPL Downloads Auto Updater, mientras
+ * quede alguna web con ellos) o ManageWP (plugin Worker). Devuelve 'gpl', 'managewp' o ''. Sirve igual si la
+ * actualización es automática (cron) o desde su pantalla. Con `$host` true devuelve el dominio del proveedor GPL
+ * que la lanza ('' si no es ninguno).
  */
-function eg_pub_mant_caller() {
+function eg_pub_mant_caller( $host = false ) {
 	$map = array(
-		'/plugins/gplau-client/'      => 'gpl',
-		'/plugins/gpl-update-client/' => 'gpl',
-		'/plugins/worker/'            => 'managewp',
+		'/plugins/autoupdate/'        => array( 'gpl', 'gnuelements.com' ),
+		'/plugins/gplau-client/'      => array( 'gpl', 'gplplugins.club' ),
+		'/plugins/gpl-update-client/' => array( 'gpl', 'gplplugins.club' ),
+		'/plugins/worker/'            => array( 'managewp', '' ),
 	);
 	foreach ( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS ) as $frame ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 		$file = isset( $frame['file'] ) ? wp_normalize_path( $frame['file'] ) : '';
 		foreach ( $map as $needle => $who ) {
 			if ( '' !== $file && false !== strpos( $file, $needle ) ) {
-				return $who;
+				return $host ? $who[1] : $who[0];
 			}
 		}
 	}
 	return '';
+}
+
+/**
+ * Dominios de los proveedores GPL. Un paquete descargado de uno de ellos es una actualización GPL aunque la lance
+ * WordPress (automáticas en cron) o ManageWP: Autoupdate de GNU Elements mete sus paquetes en las actualizaciones
+ * normales de WordPress.
+ */
+function eg_pub_mant_gpl_hosts() {
+	$hosts = array( 'gnuelements.com', 'gplplugins.club' );
+	if ( defined( 'AUTOUPDATE_SERVER_URL' ) ) {
+		$h = (string) wp_parse_url( (string) AUTOUPDATE_SERVER_URL, PHP_URL_HOST );
+		if ( '' !== $h ) {
+			$hosts[] = $h;
+		}
+	}
+	return array_unique( array_map( fn( $h ) => preg_replace( '/^www\./', '', strtolower( $h ) ), $hosts ) );
 }
 
 /** Apunta una fila en el registro. */
@@ -200,7 +219,7 @@ function eg_pub_mant_sync( $origin = '' ) {
 			'nombre'          => $new[ $key ][1] ?? ( $old[ $key ][1] ?? $slug ),
 			'version_antes'   => (string) $before,
 			'version_despues' => (string) $after,
-			'origen'          => $origin,
+			'origen'          => in_array( (string) ( $packages[ $key ] ?? '' ), eg_pub_mant_gpl_hosts(), true ) ? 'gpl' : $origin,
 			'paquete'         => $packages[ $key ] ?? '',
 		) );
 		$count++;
@@ -211,10 +230,10 @@ function eg_pub_mant_sync( $origin = '' ) {
 
 /* De dónde se descarga cada paquete (solo el dominio: la URL puede llevar claves de licencia). */
 add_filter( 'upgrader_pre_download', function ( $reply, $package, $upgrader = null, $hook_extra = array() ) {
-	$host = is_string( $package ) ? (string) wp_parse_url( $package, PHP_URL_HOST ) : '';
+	$host = is_string( $package ) ? preg_replace( '/^www\./', '', strtolower( (string) wp_parse_url( $package, PHP_URL_HOST ) ) ) : '';
 	if ( false === strpos( $host, '.' ) ) {
 		// No es una URL (p. ej. un paquete local o un identificador del actualizador): se apunta quién lo trae.
-		$host = 'gpl' === eg_pub_mant_caller() ? 'gplplugins.club' : '';
+		$host = eg_pub_mant_caller( true );
 	}
 	if ( $host ) {
 		if ( ! empty( $hook_extra['plugin'] ) ) {

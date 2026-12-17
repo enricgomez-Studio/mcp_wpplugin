@@ -239,8 +239,9 @@ function eg_pub_report_php_in_uploads() {
 			if ( ++$seen > 20000 ) {
 				break;
 			}
-			// Las copias de seguridad que guarda el actualizador GPL (uploads/gplau-backups) son plugins enteros: no cuentan.
-			if ( false !== strpos( wp_normalize_path( $file->getPathname() ), '/gplau-backups/' ) ) {
+			// Las copias de seguridad de los actualizadores GPL (gplau-backups, autoupdate-backups) son plugins enteros: no cuentan.
+			$path = wp_normalize_path( $file->getPathname() );
+			if ( false !== strpos( $path, '/gplau-backups/' ) || false !== strpos( $path, '/autoupdate-backups/' ) ) {
 				continue;
 			}
 			if ( preg_match( '/\.(php\d?|phtml|phar)$/i', $file->getFilename() ) && 'index.php' !== $file->getFilename() ) {

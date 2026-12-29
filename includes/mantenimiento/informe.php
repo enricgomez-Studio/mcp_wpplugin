@@ -96,11 +96,56 @@ function eg_pub_report_handle( WP_REST_Request $r ) {
 			'restos_para_revisar' => eg_pub_mant_leftovers(),
 		),
 		'comprobacion_tras_actualizar' => eg_pub_mant_check_enabled(),
+		'copias'         => eg_pub_report_backups( $from_utc, $to_utc ),
 	);
 	if ( class_exists( 'WooCommerce' ) && function_exists( 'wc_get_orders' ) ) {
 		$out['woocommerce'] = eg_pub_report_sales( $from, $to );
 	}
 	return rest_ensure_response( $out );
+}
+
+/**
+ * Copias de seguridad del periodo. UpdraftPlus: copias del historial (updraft_backup_history, claves = hora Unix)
+ * dentro del periodo, la última copia que haya y el destino remoto. ManageWP guarda sus copias en sus servidores y
+ * el plugin Worker no deja historial en la web, así que no sale. Sin UpdraftPlus el bloque va vacío.
+ */
+function eg_pub_report_backups( $from_utc, $to_utc ) {
+	$history = get_option( 'updraft_backup_history', null );
+	if ( ! is_array( $history ) && ! class_exists( 'UpdraftPlus' ) ) {
+		return array();
+	}
+	$history = is_array( $history ) ? $history : array();
+	$from    = strtotime( $from_utc . ' UTC' );
+	$to      = strtotime( $to_utc . ' UTC' );
+	$in      = 0;
+	$last    = 0;
+	$remote  = array();
+	foreach ( $history as $time => $set ) {
+		$time = (int) $time;
+		if ( $time <= 0 ) {
+			continue;
+		}
+		$last = max( $last, $time );
+		if ( $time >= $from && $time <= $to ) {
+			$in++;
+			foreach ( (array) ( is_array( $set ) ? ( $set['service'] ?? array() ) : array() ) as $svc ) {
+				if ( is_string( $svc ) && '' !== $svc && 'none' !== $svc ) {
+					$remote[ $svc ] = true;
+				}
+			}
+		}
+	}
+	$conf = get_option( 'updraft_service', array() );
+	$conf = array_values( array_filter( array_map( 'strval', (array) $conf ), fn( $s ) => '' !== $s && 'none' !== $s ) );
+	return array(
+		'updraftplus' => array(
+			'activo'          => class_exists( 'UpdraftPlus' ),
+			'copias_periodo'  => $in,
+			'ultima'          => $last ? wp_date( 'c', $last ) : null,
+			'destino_remoto'  => $conf,
+			'remoto_periodo'  => array_keys( $remote ),
+		),
+	);
 }
 
 /** Actualizaciones disponibles según lo último que comprobó WordPress (sin llamadas externas). */
@@ -186,7 +231,7 @@ function eg_pub_report_security( $from_utc, $to_utc, $check_core ) {
 		'administradores_nuevos'  => $new,
 		'https'                   => 0 === strpos( home_url(), 'https://' ),
 		'ssl'                     => eg_pub_report_ssl(),
-		'edicion_ficheros_wp_admin' => ! ( defined( 'DISALLOW_FILE_EDIT' ) && DISALLOW_FILE_EDIT ),
+		'edicion_ficheros_wp_admin' => ! eg_pub_file_editor_blocked(),
 		'errores_visibles'        => defined( 'WP_DEBUG' ) && WP_DEBUG && ( ! defined( 'WP_DEBUG_DISPLAY' ) || WP_DEBUG_DISPLAY ),
 		'php_en_uploads'          => eg_pub_report_php_in_uploads(),
 		'nucleo'                  => $check_core ? eg_pub_report_core_integrity() : null,

@@ -10,6 +10,12 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.156.0 · 29/12/2026 · PR (Claude, a petición de Enric)
+
+- `/report` incluye un bloque nuevo, `copias`, con los datos de UpdraftPlus (de `updraft_backup_history` y `updraft_service`): `activo`, `copias_periodo`, `ultima`, `destino_remoto` y `remoto_periodo`. Si la web no tiene UpdraftPlus, el bloque llega vacío (`[]`). ManageWP no aparece porque sus copias se guardan en sus servidores y el plugin Worker no deja historial en la web.
+- Nuevo `POST /hardening {"bloquear_editor": true|false}`, que admite `dry_run` y, sin parámetros, devuelve el estado. Bloquea el editor de ficheros de wp-admin (temas y plugins) sin tocar wp-config: quita a todos los usuarios `edit_plugins`, `edit_themes` y `edit_files`. Se activa web a web. `/report` marca `edicion_ficheros_wp_admin: false` tanto si está la constante como si está este bloqueo.
+- Informe y mantenimiento (`informe`, `seguridad-editor` nuevo). Webs: todas (el bloqueo, solo donde se active; primera, hotelmiamicalella.com).
+
 ## 2.155.0 · 17/12/2026 · PR (Claude, a petición de Enric)
 
 - Registro de actualizaciones con el nuevo proveedor GPL, GNU Elements (plugin Autoupdate, carpeta `autoupdate/`). Sus actualizaciones se apuntan con `origen: gpl` y `paquete: gnuelements.com`. Autoupdate mete sus paquetes en las actualizaciones normales de WordPress, así que la actualización puede lanzarla WordPress en automático, ManageWP o una persona en wp-admin. En los tres casos cuenta como GPL porque el paquete viene de gnuelements.com. La detección de gplplugins.club se mantiene para las webs que aún lo tengan.

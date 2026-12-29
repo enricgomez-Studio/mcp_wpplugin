@@ -96,6 +96,9 @@ function eg_pub_mant_origin() {
 	if ( defined( 'WP_CLI' ) && WP_CLI ) {
 		return 'wp-cli';
 	}
+	if ( ! empty( $GLOBALS['eg_pub_upgrade_running'] ) ) {
+		return 'eg-studio'; // Actualización pedida con POST /upgrade (botón de la Oficina), aunque corra en el cron.
+	}
 	if ( wp_doing_cron() ) {
 		return 'automatica';
 	}

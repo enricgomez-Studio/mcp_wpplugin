@@ -10,6 +10,16 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.157.0 · 29/12/2026 · PR (Claude, a petición de Enric, para el botón de la Oficina)
+
+- Nuevo `POST /upgrade`, que actualiza a petición los plugins y temas que la web tiene pendientes.
+  - `{}` o `{"dry_run":true}` devuelve, por cada pendiente: si hay `paquete` descargable en esa web, la `fuente` (host), si es versión `mayor`, si toca `woocommerce` y si está `activo`. Con `refresh:true` vuelve a comprobar antes si hay versiones nuevas.
+  - `{"plugins":[…],"themes":[…]}` o `{"all":true}` crea un trabajo y responde enseguida con su `job`. La actualización la hace la propia web en segundo plano, con una petición interna; si esa petición no llega, el cron hace de reserva.
+  - `{"job":"…"}` devuelve el estado (`en_cola`, `en_curso` o `terminado`) y el resultado por elemento: `ok`, `error`, `revertido`, `sin_paquete` o `sin_pendiente`.
+  - Actualiza todo lo que tenga paquete, también los plugins de pago con licencia activa y los GPL de Autoupdate. Cada actualización pasa por la comprobación tras actualizar y se apunta en el registro con origen `eg-studio`.
+  - Solo puede haber un trabajo a la vez por web: si ya hay uno en marcha, responde 409.
+- Informe y mantenimiento (`actualizar-pendientes` nuevo, `registro`). Webs: todas.
+
 ## 2.156.0 · 29/12/2026 · PR (Claude, a petición de Enric)
 
 - `/report` incluye un bloque nuevo, `copias`, con los datos de UpdraftPlus (de `updraft_backup_history` y `updraft_service`): `activo`, `copias_periodo`, `ultima`, `destino_remoto` y `remoto_periodo`. Si la web no tiene UpdraftPlus, el bloque llega vacío (`[]`). ManageWP no aparece porque sus copias se guardan en sus servidores y el plugin Worker no deja historial en la web.

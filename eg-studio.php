@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       EG Studio
  * Description:       Gestión, mantenimiento y optimización de las webs de enricgomez Studio.
- * Version:           2.155.0
+ * Version:           2.156.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            enricgomez Studio
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const EG_PUB_VERSION = '2.155.0';
+const EG_PUB_VERSION = '2.156.0';
 const EG_PUB_REPO    = 'enricgomez-Studio/mcp_wpplugin';
 const EG_PUB_FOLDER  = 'eg-studio';
 const EG_PUB_MAIN    = 'eg-studio/eg-studio.php';
@@ -55,6 +55,7 @@ if ( function_exists( 'eg_pub_get_key' ) ) {
 $eg_pub_files = array(
 	// Informe y mantenimiento.
 	'mantenimiento/seguridad-rocket',
+	'mantenimiento/seguridad-editor',
 	'mantenimiento/registro',
 	'mantenimiento/comprobacion',
 	'mantenimiento/limpieza-temporales',

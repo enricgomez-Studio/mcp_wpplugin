@@ -10,6 +10,15 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.159.0 · 30/12/2026 · PR #232 + este (Claude, con el OK de Enric)
+
+- Autoactualización propia del plugin cada 6 horas (cron `eg_pub_self_update`).
+  - Antes dependía del ciclo de actualizaciones automáticas de WordPress (`wp_version_check`). En sonovet.net ese ciclo estaba aplazado hasta el 01/01, y por eso la 2.157.0 no llegaba a casi ninguna web.
+  - Usa la release en caché, así que no consulta GitHub más que antes.
+  - Respeta «Mantener esta web en la versión» y DISALLOW_FILE_MODS.
+  - El último intento queda en la opción `eg_pub_self_update_last`.
+- `/update` usa la misma instalación (`eg_pub_self_install`). Núcleo (`actualizar`). Webs: todas.
+
 ## 2.158.0 · 30/12/2026 · PR (Claude, a propuesta del hilo de la Oficina)
 
 - `POST /upgrade` ya no instala UpdraftPlus 2.x sobre la 1.x: la 2.x es la Premium que da el portal GPL y se cuelga con las copias al NAS por FTP.

@@ -10,6 +10,16 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.160.0 · 30/12/2026 · PR (Claude, para la cola nocturna de la Oficina)
+
+- `POST /upgrade` admite `"copia_bd": true`: antes de actualizar copia la base de datos de la web en un `.sql.gz`.
+  - La copia se hace en PHP, sin exec ni mysqldump, con las tablas del prefijo de WordPress.
+  - Va fuera del docroot (`../eg-studio-copias/`) si se puede. Si no, a una carpeta de wp-content con nombre aleatorio y protegida.
+  - El fichero queda con permisos 0600. Las copias de más de 3 días se borran.
+  - El trabajo trae `copia_bd` con `{pedida, archivo, ruta, bytes, tablas, segundos, fuera_web}`, o `{pedida, error}`.
+  - Si la copia falla, no se toca nada y los elementos salen con el resultado `sin_copia`.
+- Informe y mantenimiento (`copia-bd` nuevo, `actualizar-pendientes`). Webs: todas.
+
 ## 2.159.0 · 30/12/2026 · PR #232 + este (Claude, con el OK de Enric)
 
 - Autoactualización propia del plugin cada 6 horas (cron `eg_pub_self_update`).

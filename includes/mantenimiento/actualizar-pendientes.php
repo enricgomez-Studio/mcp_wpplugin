@@ -8,6 +8,9 @@
  *   {"plugins": ["dir/archivo.php", …], "themes": ["slug", …]}   o   {"all": true}
  *                                   Crea un trabajo y responde al momento con su id. La actualización se hace en
  *                                   segundo plano en la propia web (petición interna; si no llega, con el cron).
+ *                                   Con "copia_bd": true, antes de actualizar copia la base de datos (copia-bd.php); si la
+ *                                   copia falla no se toca nada y los elementos salen «sin_copia». El resultado de la
+ *                                   copia va en «copia_bd» (archivo, ruta, bytes, tablas, segundos, fuera_web, o error).
  *   {"job": "<id>"}                 Estado del trabajo y resultado por elemento.
  *
  * Solo se actualiza lo que WordPress tiene pendiente con paquete descargable: wordpress.org, los de pago con la
@@ -204,6 +207,7 @@ function eg_pub_upgrade_handle( WP_REST_Request $r ) {
 		'empezado'  => null,
 		'terminado' => null,
 		'elementos' => $items,
+		'copia_bd'  => ! empty( $p['copia_bd'] ) ? array( 'pedida' => true ) : null,
 		'token'     => wp_generate_password( 32, false, false ),
 	);
 	$job['id'] = $job['job'];
@@ -261,6 +265,29 @@ function eg_pub_upgrade_run_job( $id ) {
 	ignore_user_abort( true );
 	eg_pub_upgrade_includes();
 	$GLOBALS['eg_pub_upgrade_running'] = $job['id'];
+
+	// Copia de la base antes de tocar nada; si falla, no se actualiza.
+	if ( ! empty( $job['copia_bd'] ) ) {
+		$copy = eg_pub_db_backup();
+		if ( is_wp_error( $copy ) ) {
+			$job['copia_bd'] = array( 'pedida' => true, 'error' => $copy->get_error_message() );
+			foreach ( $job['elementos'] as &$i ) {
+				if ( 'en_cola' === $i['resultado'] ) {
+					$i['resultado'] = 'sin_copia';
+					$i['mensaje']   = 'No se ha actualizado porque la copia de la base ha fallado: ' . $copy->get_error_message();
+				}
+			}
+			unset( $i );
+			$job['estado']    = 'terminado';
+			$job['terminado'] = time();
+			eg_pub_upgrade_save_job( $job );
+			delete_option( EG_PUB_UPGRADE_LOCK );
+			unset( $GLOBALS['eg_pub_upgrade_running'] );
+			return;
+		}
+		$job['copia_bd'] = array( 'pedida' => true ) + $copy;
+		eg_pub_upgrade_save_job( $job );
+	}
 
 	$plugins = array();
 	$themes  = array();

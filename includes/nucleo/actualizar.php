@@ -67,6 +67,25 @@ function eg_pub_update_handle( WP_REST_Request $r ) {
 		return eg_pub_error( 'eg_cap', 'El usuario del plugin no puede actualizar plugins (¿DISALLOW_FILE_MODS en wp-config?).', 403 );
 	}
 
+	$result = eg_pub_self_install();
+	if ( is_wp_error( $result ) ) {
+		return eg_pub_error( 'eg_update', $result->get_error_message(), 500 );
+	}
+
+	// En esta petición sigue cargado el código anterior: la versión instalada se lee del fichero nuevo.
+	$data            = get_plugin_data( WP_PLUGIN_DIR . '/' . EG_PUB_BASENAME, false, false );
+	$out['updated']  = true;
+	$out['version']  = $data['Version'];
+	$out['active']   = is_plugin_active( EG_PUB_BASENAME );
+	$out['message']  = 'Actualizado de la ' . EG_PUB_VERSION . ' a la ' . $data['Version'] . '.';
+	return new WP_REST_Response( $out );
+}
+
+/**
+ * Instala la última release (ya leída en la caché por eg_pub_gh_release) con el actualizador de WordPress y deja
+ * los plugins activos como estaban. Devuelve true o WP_Error.
+ */
+function eg_pub_self_install() {
 	require_once ABSPATH . 'wp-admin/includes/admin.php';
 	require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
 
@@ -92,14 +111,47 @@ function eg_pub_update_handle( WP_REST_Request $r ) {
 
 	if ( ! $result || is_wp_error( $result ) ) {
 		$errors = is_wp_error( $result ) ? $result->get_error_messages() : $skin->get_error_messages();
-		return eg_pub_error( 'eg_update', 'No se ha podido actualizar: ' . ( $errors ? implode( ' ', $errors ) : 'error desconocido.' ), 500 );
+		return new WP_Error( 'eg_update', 'No se ha podido actualizar: ' . ( $errors ? implode( ' ', $errors ) : 'error desconocido.' ) );
 	}
+	return true;
 
-	// En esta petición sigue cargado el código anterior: la versión instalada se lee del fichero nuevo.
-	$data            = get_plugin_data( WP_PLUGIN_DIR . '/' . EG_PUB_BASENAME, false, false );
-	$out['updated']  = true;
-	$out['version']  = $data['Version'];
-	$out['active']   = is_plugin_active( EG_PUB_BASENAME );
-	$out['message']  = 'Actualizado de la ' . EG_PUB_VERSION . ' a la ' . $data['Version'] . '.';
-	return new WP_REST_Response( $out );
 }
+
+/*
+ * Autoactualización propia, cada 6 horas por el cron de la web. No depende del ciclo de actualizaciones automáticas
+ * de WordPress (wp_version_check), que otros plugins (actualizadores GPL, ManageWP) pueden retrasar o desactivar.
+ * Usa la release en caché (GitHub se consulta como mucho cada 6 h, o cada hora si falla) y respeta
+ * «Mantener esta web en la versión» y DISALLOW_FILE_MODS.
+ */
+add_filter( 'cron_schedules', function ( $s ) {
+	$s['eg_pub_6h'] = array( 'interval' => 6 * HOUR_IN_SECONDS, 'display' => 'Cada 6 horas (EG Studio)' );
+	return $s;
+} );
+
+add_action( 'init', function () {
+	if ( ! wp_next_scheduled( 'eg_pub_self_update' ) ) {
+		wp_schedule_event( time() + wp_rand( 5, 120 ) * MINUTE_IN_SECONDS, 'eg_pub_6h', 'eg_pub_self_update' );
+	}
+} );
+
+add_action( 'eg_pub_self_update', function () {
+	if ( eg_pub_update_held() || ! wp_is_file_mod_allowed( 'automatic_updater' ) || get_transient( 'eg_pub_self_update_lock' ) ) {
+		return;
+	}
+	$release = eg_pub_gh_release();
+	if ( ! $release || ! version_compare( $release['version'], EG_PUB_VERSION, '>' ) ) {
+		return;
+	}
+	set_transient( 'eg_pub_self_update_lock', 1, 15 * MINUTE_IN_SECONDS );
+	if ( function_exists( 'set_time_limit' ) ) {
+		@set_time_limit( 300 );
+	}
+	$result = eg_pub_self_install();
+	update_option( 'eg_pub_self_update_last', array(
+		'time'    => time(),
+		'from'    => EG_PUB_VERSION,
+		'to'      => $release['version'],
+		'result'  => is_wp_error( $result ) ? $result->get_error_message() : 'ok',
+	), false );
+	delete_transient( 'eg_pub_self_update_lock' );
+} );

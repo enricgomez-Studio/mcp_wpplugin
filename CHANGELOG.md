@@ -10,6 +10,13 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.158.0 · 30/12/2026 · PR (Claude, a propuesta del hilo de la Oficina)
+
+- `POST /upgrade` ya no instala UpdraftPlus 2.x sobre la 1.x: la 2.x es la Premium que da el portal GPL y se cuelga con las copias al NAS por FTP.
+  - En el dry_run cada pendiente trae `bloqueado`, con el motivo o `null`.
+  - Si se pide igualmente, o con `all:true`, el elemento sale con resultado `bloqueado` y el motivo en `mensaje`, y no se toca.
+- Informe y mantenimiento (`actualizar-pendientes`). Webs: todas.
+
 ## 2.157.0 · 29/12/2026 · PR (Claude, a petición de Enric, para el botón de la Oficina)
 
 - Nuevo `POST /upgrade`, que actualiza a petición los plugins y temas que la web tiene pendientes.

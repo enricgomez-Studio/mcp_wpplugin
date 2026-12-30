@@ -14,6 +14,8 @@
  * licencia activa en esa web y los GPL que inyecta su actualizador. Lo que no tiene paquete sale «sin_paquete».
  * Cada actualización pasa por la comprobación tras actualizar (comprobacion.php): si rompe la web, vuelve a la
  * versión anterior y sale «revertido». Todo queda en el registro del informe. Un solo trabajo a la vez por web.
+ * Algunas versiones no se instalan nunca desde aquí (eg_pub_upgrade_blocked): salen con «bloqueado» (motivo) en el
+ * dry_run y «bloqueado» como resultado, también con all: true.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -53,6 +55,18 @@ function eg_pub_upgrade_is_major( $from, $to ) {
 }
 
 /** Lo pendiente según WordPress, con paquete, origen, salto mayor y si toca WooCommerce. */
+/**
+ * Versiones que no se instalan desde /upgrade. Devuelve el motivo, o null.
+ * UpdraftPlus 1.x → 2.x: la 2.x es la Premium (la que da el portal GPL) y se cuelga con las copias al NAS por FTP.
+ */
+function eg_pub_upgrade_blocked( $file, $from, $to ) {
+	$reason = null;
+	if ( 'updraftplus/updraftplus.php' === $file && version_compare( (string) $from, '2', '<' ) && version_compare( (string) $to, '2', '>=' ) ) {
+		$reason = 'Es UpdraftPlus Premium (2.x): no se instala sobre la gratuita.';
+	}
+	return apply_filters( 'eg_pub_upgrade_blocked', $reason, $file, $from, $to );
+}
+
 function eg_pub_upgrade_pending( $refresh = false ) {
 	eg_pub_upgrade_includes();
 	if ( $refresh ) {
@@ -83,6 +97,7 @@ function eg_pub_upgrade_pending( $refresh = false ) {
 			'mayor'          => eg_pub_upgrade_is_major( $plugins[ $file ]['Version'], $info->new_version ?? '' ),
 			'woocommerce'    => $woo && ( 0 === strpos( $file, 'woocommerce/' ) || '' !== trim( (string) $data['wc'] ) ),
 			'activo'         => is_plugin_active( $file ),
+			'bloqueado'      => eg_pub_upgrade_blocked( $file, $plugins[ $file ]['Version'], (string) ( $info->new_version ?? '' ) ),
 		);
 	}
 	$ut = get_site_transient( 'update_themes' );
@@ -104,6 +119,7 @@ function eg_pub_upgrade_pending( $refresh = false ) {
 			'mayor'       => eg_pub_upgrade_is_major( $theme->get( 'Version' ), $info['new_version'] ?? '' ),
 			'woocommerce' => false,
 			'activo'      => get_stylesheet() === $slug || get_template() === $slug,
+			'bloqueado'   => eg_pub_upgrade_blocked( 'tema:' . $slug, $theme->get( 'Version' ), (string) ( $info['new_version'] ?? '' ) ),
 		);
 	}
 	return $out;
@@ -171,13 +187,13 @@ function eg_pub_upgrade_handle( WP_REST_Request $r ) {
 	$byp   = array_column( $pending['plugins'], null, 'archivo' );
 	foreach ( $want_p as $file ) {
 		$items[] = isset( $byp[ $file ] )
-			? array( 'tipo' => 'plugin', 'id' => $file, 'nombre' => $byp[ $file ]['nombre'], 'antes' => $byp[ $file ]['actual'], 'nueva' => $byp[ $file ]['nueva'], 'despues' => null, 'resultado' => $byp[ $file ]['paquete'] ? 'en_cola' : 'sin_paquete', 'mensaje' => '' )
+			? array( 'tipo' => 'plugin', 'id' => $file, 'nombre' => $byp[ $file ]['nombre'], 'antes' => $byp[ $file ]['actual'], 'nueva' => $byp[ $file ]['nueva'], 'despues' => null, 'resultado' => $byp[ $file ]['bloqueado'] ? 'bloqueado' : ( $byp[ $file ]['paquete'] ? 'en_cola' : 'sin_paquete' ), 'mensaje' => (string) $byp[ $file ]['bloqueado'] )
 			: array( 'tipo' => 'plugin', 'id' => $file, 'nombre' => '', 'antes' => null, 'nueva' => null, 'despues' => null, 'resultado' => 'sin_pendiente', 'mensaje' => '' );
 	}
 	$byt = array_column( $pending['themes'], null, 'slug' );
 	foreach ( $want_t as $slug ) {
 		$items[] = isset( $byt[ $slug ] )
-			? array( 'tipo' => 'tema', 'id' => $slug, 'nombre' => $byt[ $slug ]['nombre'], 'antes' => $byt[ $slug ]['actual'], 'nueva' => $byt[ $slug ]['nueva'], 'despues' => null, 'resultado' => $byt[ $slug ]['paquete'] ? 'en_cola' : 'sin_paquete', 'mensaje' => '' )
+			? array( 'tipo' => 'tema', 'id' => $slug, 'nombre' => $byt[ $slug ]['nombre'], 'antes' => $byt[ $slug ]['actual'], 'nueva' => $byt[ $slug ]['nueva'], 'despues' => null, 'resultado' => $byt[ $slug ]['bloqueado'] ? 'bloqueado' : ( $byt[ $slug ]['paquete'] ? 'en_cola' : 'sin_paquete' ), 'mensaje' => (string) $byt[ $slug ]['bloqueado'] )
 			: array( 'tipo' => 'tema', 'id' => $slug, 'nombre' => '', 'antes' => null, 'nueva' => null, 'despues' => null, 'resultado' => 'sin_pendiente', 'mensaje' => '' );
 	}
 

@@ -14,6 +14,12 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - La autoactualización propia cae en un minuto fijo y distinto para cada web dentro de las 6 h. El minuto sale del dominio, y las webs que ya la tenían programada se recolocan una vez.
 - `POST /upgrade` ya no vacía toda la caché de WP Rocket al terminar, salvo que se pida con `"vaciar_cache": true`. WP Rocket ya limpia por su cuenta lo que toca cuando se actualizan plugins como Elementor.
+- `copia_bd` (fallos encontrados por el hilo del servidor al revisar la 2.160.0, que aún no está en ninguna web):
+  - Los «%» salían cambiados por el marcador interno de `$wpdb`. Ahora se quita.
+  - Las filas se leen ordenadas por clave primaria.
+  - La respuesta ya no incluye la ruta de la copia.
+  - Probado con MariaDB, volcando y restaurando en otra base con «%», NULL, binarios, emojis y comillas: todas las tablas son idénticas.
+- El minuto de la autoactualización se calcula una sola vez, con la opción `home` sin filtrar, para que WPML no lo cambie según el idioma.
 - Sirve también para que GitHub vuelva a marcar como «latest» la última versión: la 2.160.0 se publicó antes que la 2.159.0 y «latest» se quedó en la 2.159.0.
 - Núcleo (`actualizar`) e Informe y mantenimiento (`actualizar-pendientes`). Webs: todas.
 
@@ -23,7 +29,7 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
   - La copia se hace en PHP, sin exec ni mysqldump, con las tablas del prefijo de WordPress.
   - Va fuera del docroot (`../eg-studio-copias/`) si se puede. Si no, a una carpeta de wp-content con nombre aleatorio y protegida.
   - El fichero queda con permisos 0600. Las copias de más de 3 días se borran.
-  - El trabajo trae `copia_bd` con `{pedida, archivo, ruta, bytes, tablas, segundos, fuera_web}`, o `{pedida, error}`.
+  - El trabajo trae `copia_bd` con `{pedida, archivo, bytes, tablas, segundos, fuera_web}`, o `{pedida, error}`.
   - Si la copia falla, no se toca nada y los elementos salen con el resultado `sin_copia`.
 - Informe y mantenimiento (`copia-bd` nuevo, `actualizar-pendientes`). Webs: todas.
 

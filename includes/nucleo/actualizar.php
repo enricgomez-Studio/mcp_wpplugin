@@ -129,13 +129,16 @@ add_filter( 'cron_schedules', function ( $s ) {
 } );
 
 add_action( 'init', function () {
-	// Cada web en su propio minuto dentro de las 6 h (sale del dominio), para que no se actualicen todas a la vez.
-	// Se recoloca una vez las que se programaron con la 2.159.0/2.160.0.
-	$slot = abs( crc32( home_url() ) ) % ( 6 * HOUR_IN_SECONDS );
-	if ( (int) get_option( 'eg_pub_self_update_slot', -1 ) !== $slot ) {
-		wp_clear_scheduled_hook( 'eg_pub_self_update' );
+	// Cada web en su propio minuto dentro de las 6 h, para que no se actualicen todas a la vez. Se calcula una sola vez
+	// con la opción home sin filtrar (WPML cambia home_url() según el idioma) y entonces se recoloca el cron que
+	// programó la 2.159.0/2.160.0.
+	$slot = get_option( 'eg_pub_self_update_slot' );
+	if ( false === $slot ) {
+		$slot = abs( crc32( (string) get_option( 'home' ) ) ) % ( 6 * HOUR_IN_SECONDS );
 		update_option( 'eg_pub_self_update_slot', $slot, false );
+		wp_clear_scheduled_hook( 'eg_pub_self_update' );
 	}
+	$slot = (int) $slot;
 	if ( ! wp_next_scheduled( 'eg_pub_self_update' ) ) {
 		$period = 6 * HOUR_IN_SECONDS;
 		$next   = (int) ( floor( time() / $period ) * $period ) + $slot;

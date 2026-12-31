@@ -10,7 +10,7 @@
  *                                   segundo plano en la propia web (petición interna; si no llega, con el cron).
  *                                   Con "copia_bd": true, antes de actualizar copia la base de datos (copia-bd.php); si la
  *                                   copia falla no se toca nada y los elementos salen «sin_copia». El resultado de la
- *                                   copia va en «copia_bd» (archivo, ruta, bytes, tablas, segundos, fuera_web, o error).
+ *                                   copia va en «copia_bd» (archivo, bytes, tablas, segundos, fuera_web, o error).
  *   {"job": "<id>"}                 Estado del trabajo y resultado por elemento.
  *
  * Solo se actualiza lo que WordPress tiene pendiente con paquete descargable: wordpress.org, los de pago con la

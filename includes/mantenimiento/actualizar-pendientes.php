@@ -208,6 +208,7 @@ function eg_pub_upgrade_handle( WP_REST_Request $r ) {
 		'terminado' => null,
 		'elementos' => $items,
 		'copia_bd'  => ! empty( $p['copia_bd'] ) ? array( 'pedida' => true ) : null,
+		'vaciar_cache' => ! empty( $p['vaciar_cache'] ),
 		'token'     => wp_generate_password( 32, false, false ),
 	);
 	$job['id'] = $job['job'];
@@ -353,7 +354,9 @@ function eg_pub_upgrade_run_job( $id ) {
 	eg_pub_upgrade_save_job( $job );
 	delete_option( EG_PUB_UPGRADE_LOCK );
 	unset( $GLOBALS['eg_pub_upgrade_running'] );
-	if ( function_exists( 'rocket_clean_domain' ) ) {
+	// Vaciar toda la caché solo si se pide ("vaciar_cache": true): en muchas webs a la vez dispara la carga del
+	// servidor. WP Rocket ya limpia por su cuenta lo que toca cuando se actualizan plugins como Elementor.
+	if ( ! empty( $job['vaciar_cache'] ) && function_exists( 'rocket_clean_domain' ) ) {
 		rocket_clean_domain();
 	}
 

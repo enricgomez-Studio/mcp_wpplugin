@@ -129,8 +129,20 @@ add_filter( 'cron_schedules', function ( $s ) {
 } );
 
 add_action( 'init', function () {
+	// Cada web en su propio minuto dentro de las 6 h (sale del dominio), para que no se actualicen todas a la vez.
+	// Se recoloca una vez las que se programaron con la 2.159.0/2.160.0.
+	$slot = abs( crc32( home_url() ) ) % ( 6 * HOUR_IN_SECONDS );
+	if ( (int) get_option( 'eg_pub_self_update_slot', -1 ) !== $slot ) {
+		wp_clear_scheduled_hook( 'eg_pub_self_update' );
+		update_option( 'eg_pub_self_update_slot', $slot, false );
+	}
 	if ( ! wp_next_scheduled( 'eg_pub_self_update' ) ) {
-		wp_schedule_event( time() + wp_rand( 5, 120 ) * MINUTE_IN_SECONDS, 'eg_pub_6h', 'eg_pub_self_update' );
+		$period = 6 * HOUR_IN_SECONDS;
+		$next   = (int) ( floor( time() / $period ) * $period ) + $slot;
+		if ( $next <= time() + 5 * MINUTE_IN_SECONDS ) {
+			$next += $period;
+		}
+		wp_schedule_event( $next, 'eg_pub_6h', 'eg_pub_self_update' );
 	}
 } );
 

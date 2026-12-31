@@ -10,6 +10,13 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.161.0 · 31/12/2026 · PR (Claude, tras el pico de carga del VPS del 31/12)
+
+- La autoactualización propia cae en un minuto fijo y distinto para cada web dentro de las 6 h. El minuto sale del dominio, y las webs que ya la tenían programada se recolocan una vez.
+- `POST /upgrade` ya no vacía toda la caché de WP Rocket al terminar, salvo que se pida con `"vaciar_cache": true`. WP Rocket ya limpia por su cuenta lo que toca cuando se actualizan plugins como Elementor.
+- Sirve también para que GitHub vuelva a marcar como «latest» la última versión: la 2.160.0 se publicó antes que la 2.159.0 y «latest» se quedó en la 2.159.0.
+- Núcleo (`actualizar`) e Informe y mantenimiento (`actualizar-pendientes`). Webs: todas.
+
 ## 2.160.0 · 30/12/2026 · PR (Claude, para la cola nocturna de la Oficina)
 
 - `POST /upgrade` admite `"copia_bd": true`: antes de actualizar copia la base de datos de la web en un `.sql.gz`.

@@ -10,6 +10,13 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.162.0 · 02/01/2027 · PR (Claude, tras el repaso del hilo del servidor)
+
+- La autoactualización propia ya no depende de que exista el intervalo `eg_pub_6h`. En dancesocksbcn.com otro plugin rehace la lista de intervalos del cron y borra los de los demás, así que el evento nunca llegaba a guardarse.
+  - El intervalo se registra ahora al final, con prioridad `PHP_INT_MAX`.
+  - Si aun así no existe, se programa un evento suelto en el minuto fijo de la web, y después de cada paso se deja programado el siguiente.
+- Núcleo (`actualizar`). Webs: todas.
+
 ## 2.161.0 · 31/12/2026 · PR (Claude, tras el pico de carga del VPS del 31/12)
 
 - La autoactualización propia cae en un minuto fijo y distinto para cada web dentro de las 6 h. El minuto sale del dominio, y las webs que ya la tenían programada se recolocan una vez.

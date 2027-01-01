@@ -126,7 +126,17 @@ function eg_pub_self_install() {
 add_filter( 'cron_schedules', function ( $s ) {
 	$s['eg_pub_6h'] = array( 'interval' => 6 * HOUR_IN_SECONDS, 'display' => 'Cada 6 horas (EG Studio)' );
 	return $s;
-} );
+}, PHP_INT_MAX ); // Al final: algún plugin devuelve la lista de intervalos nueva y borra los de otros.
+
+/** Próximo paso por el minuto fijo de esta web. */
+function eg_pub_self_update_next( $slot ) {
+	$period = 6 * HOUR_IN_SECONDS;
+	$next   = (int) ( floor( time() / $period ) * $period ) + (int) $slot;
+	while ( $next <= time() + 5 * MINUTE_IN_SECONDS ) {
+		$next += $period;
+	}
+	return $next;
+}
 
 add_action( 'init', function () {
 	// Cada web en su propio minuto dentro de las 6 h, para que no se actualicen todas a la vez. Se calcula una sola vez
@@ -140,16 +150,22 @@ add_action( 'init', function () {
 	}
 	$slot = (int) $slot;
 	if ( ! wp_next_scheduled( 'eg_pub_self_update' ) ) {
-		$period = 6 * HOUR_IN_SECONDS;
-		$next   = (int) ( floor( time() / $period ) * $period ) + $slot;
-		if ( $next <= time() + 5 * MINUTE_IN_SECONDS ) {
-			$next += $period;
+		$next = eg_pub_self_update_next( $slot );
+		$ok   = wp_schedule_event( $next, 'eg_pub_6h', 'eg_pub_self_update' );
+		// Si el intervalo propio no está disponible, evento suelto que se vuelve a programar tras cada paso.
+		if ( ! $ok || is_wp_error( $ok ) ) {
+			wp_schedule_single_event( $next, 'eg_pub_self_update' );
 		}
-		wp_schedule_event( $next, 'eg_pub_6h', 'eg_pub_self_update' );
 	}
 } );
 
 add_action( 'eg_pub_self_update', function () {
+	// Con evento suelto (sin intervalo propio), dejar programado el siguiente paso.
+	add_action( 'shutdown', function () {
+		if ( ! wp_next_scheduled( 'eg_pub_self_update' ) ) {
+			wp_schedule_single_event( eg_pub_self_update_next( (int) get_option( 'eg_pub_self_update_slot', 0 ) ), 'eg_pub_self_update' );
+		}
+	} );
 	if ( eg_pub_update_held() || ! wp_is_file_mod_allowed( 'automatic_updater' ) || get_transient( 'eg_pub_self_update_lock' ) ) {
 		return;
 	}

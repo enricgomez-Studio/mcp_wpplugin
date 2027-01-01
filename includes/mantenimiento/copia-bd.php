@@ -51,7 +51,8 @@ function eg_pub_db_backup_prune( $dir ) {
 }
 
 /**
- * Hace la copia. Devuelve array( archivo, ruta, bytes, tablas, segundos, fuera_web ) o WP_Error.
+ * Hace la copia. Devuelve array( archivo, bytes, tablas, segundos, fuera_web ) o WP_Error. La ruta no se devuelve:
+ * dentro de wp-content solo la protege el nombre aleatorio de la carpeta.
  */
 function eg_pub_db_backup() {
 	global $wpdb;
@@ -94,9 +95,12 @@ function eg_pub_db_backup() {
 		if ( ! empty( $create[0] ) && isset( $create[1] ) && false !== stripos( $create[1], 'CREATE ALGORITHM' ) ) {
 			continue; // Vista: sin datos.
 		}
+		// Orden estable por clave primaria (o por todas las columnas si no tiene), para no saltar ni repetir filas.
+		$pk = $wpdb->get_col( 'SHOW KEYS FROM `' . esc_sql( $table ) . "` WHERE Key_name = 'PRIMARY'", 4 ); // phpcs:ignore WordPress.DB
+		$order = $pk ? ' ORDER BY `' . implode( '`, `', array_map( 'esc_sql', $pk ) ) . '`' : '';
 		$offset = 0;
 		do {
-			$rows = $wpdb->get_results( 'SELECT * FROM `' . esc_sql( $table ) . '` LIMIT ' . $offset . ', 500', ARRAY_N ); // phpcs:ignore WordPress.DB
+			$rows = $wpdb->get_results( 'SELECT * FROM `' . esc_sql( $table ) . '`' . $order . ' LIMIT ' . $offset . ', 500', ARRAY_N ); // phpcs:ignore WordPress.DB
 			if ( null === $rows || $wpdb->last_error ) {
 				$fail = 'Error leyendo ' . $table . ': ' . $wpdb->last_error;
 				break 2;
@@ -105,7 +109,8 @@ function eg_pub_db_backup() {
 				$values = array();
 				foreach ( $rows as $row ) {
 					$values[] = '(' . implode( ',', array_map( function ( $v ) use ( $wpdb ) {
-						return null === $v ? 'NULL' : "'" . $wpdb->_real_escape( $v ) . "'";
+						// _real_escape cambia «%» por un marcador que solo deshace $wpdb->query(): aquí se quita a mano.
+						return null === $v ? 'NULL' : "'" . $wpdb->remove_placeholder_escape( $wpdb->_real_escape( $v ) ) . "'";
 					}, $row ) ) . ')';
 				}
 				$w( 'INSERT INTO `' . $table . '` VALUES ' . implode( ",\n", $values ) . ";\n" );
@@ -128,7 +133,6 @@ function eg_pub_db_backup() {
 	}
 	return array(
 		'archivo'   => basename( $file ),
-		'ruta'      => $file,
 		'bytes'     => $bytes,
 		'tablas'    => count( $tables ),
 		'segundos'  => round( microtime( true ) - $start, 1 ),

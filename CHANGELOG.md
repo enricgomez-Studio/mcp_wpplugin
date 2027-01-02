@@ -10,7 +10,10 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
-## 2.163.0 · 02/01/2027 · PR (Claude, a petición de Enric desde el hilo de Nila Cakes)
+## 2.164.0 · 03/01/2027 · PR (Claude, a petición de Enric desde los hilos de Nila Cakes y Don Carlo)
+
+La 2.163.0 no llegó a publicarse: se instaló a mano en enricgomez.com y nilacakes.com sin los eventos de GA4. Esta versión la sustituye.
+
 
 - Nuevo `POST /media-seo` (Gestión de la web): textos SEO de las imágenes de la biblioteca, en todos los idiomas.
   - Lectura paginada con `page`, `per_page` (hasta 100), `lang`, `sin_alt` o `ids`. Por imagen devuelve id, lang, trid de WPML, file, url, title, alt, caption, description, width, height, bytes, mime y parent.
@@ -23,6 +26,8 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
   - Eventos: view_item, view_item_list, add_to_cart (también por AJAX, con Product Add-ons y JetWooBuilder), remove_from_cart, view_cart, begin_checkout, add_shipping_info y add_payment_info.
   - Precios con IVA. Respeta exclude_logged y el consentimiento.
   - Los scripts de GA4 llevan `nowprocket` para el retraso de JS de WP Rocket.
+  - Lo de cada persona (añadir, quitar, envío y pago) nunca se escribe en páginas que puedan ir en caché. Sale en el fragmento del carrito, en carrito y pago, o con una petición aparte (`admin-ajax` `eg_ga4_queue`) que solo se hace si está la cookie `eg_ga4_q`.
+- `/media-seo` comprueba que el usuario del plugin pueda editar cada adjunto (`edit_post`).
 - Incluye el cambio de la 2.162.0, que no llegó a publicarse: la autoactualización usa un evento suelto si falta el intervalo propio. Secciones: Gestión (SEO y SEO técnico) y WooCommerce. Webs: todas.
 
 ## 2.162.0 · 02/01/2027 · PR (Claude, tras el repaso del hilo del servidor)

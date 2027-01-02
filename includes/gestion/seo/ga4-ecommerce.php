@@ -8,8 +8,10 @@
  * Precios con IVA, en la moneda de la tienda. Respeta exclude_logged. Van por gtag, así que el modo de
  * consentimiento de EG Cookies los trata como el resto. Los scripts llevan nowprocket para el retraso de JS de
  * WP Rocket.
- * Lo que pasa en el servidor (añadir, quitar, confirmar) se guarda en la sesión de WooCommerce y se manda en la
- * siguiente página o, si se ha añadido por AJAX, en el fragmento del carrito.
+ * Lo que pasa en el servidor (añadir, quitar, confirmar) se guarda en la sesión de WooCommerce y se manda: en el
+ * fragmento del carrito si ha sido por AJAX; en carrito, pago y pedido recibido (páginas que no van en caché),
+ * dentro de la página; y en el resto, con una petición aparte (admin-ajax, action eg_ga4_queue) que solo se hace si
+ * hay la cookie eg_ga4_q. Así nada de una persona queda en la copia en caché de una página.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -58,6 +60,9 @@ function eg_pub_ga4_queue( $event, array $params ) {
 	$q   = (array) WC()->session->get( 'eg_ga4_queue', array() );
 	$q[] = array( $event, $params );
 	WC()->session->set( 'eg_ga4_queue', array_slice( $q, -20 ) );
+	if ( ! headers_sent() ) {
+		setcookie( 'eg_ga4_q', '1', 0, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), false );
+	}
 }
 
 function eg_pub_ga4_take_queue() {
@@ -67,6 +72,9 @@ function eg_pub_ga4_take_queue() {
 	$q = (array) WC()->session->get( 'eg_ga4_queue', array() );
 	if ( $q ) {
 		WC()->session->set( 'eg_ga4_queue', array() );
+	}
+	if ( isset( $_COOKIE['eg_ga4_q'] ) && ! headers_sent() ) {
+		setcookie( 'eg_ga4_q', '', time() - YEAR_IN_SECONDS, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), false );
 	}
 	return $q;
 }
@@ -134,13 +142,22 @@ add_filter( 'woocommerce_add_to_cart_fragments', function ( $fragments ) {
 	return $fragments;
 } );
 
-// Eventos de la página y los pendientes de la sesión.
+// Pendientes de la sesión en páginas que pueden ir en caché: petición aparte, sin caché.
+function eg_pub_ga4_queue_ajax() {
+	nocache_headers();
+	wp_send_json( eg_pub_ga4_ecommerce_on() ? array_values( eg_pub_ga4_take_queue() ) : array() );
+}
+add_action( 'wp_ajax_eg_ga4_queue', 'eg_pub_ga4_queue_ajax' );
+add_action( 'wp_ajax_nopriv_eg_ga4_queue', 'eg_pub_ga4_queue_ajax' );
+
+// Eventos de la página (iguales para todos) y, en carrito, pago y pedido recibido, los pendientes de la sesión.
 add_action( 'wp_footer', function () {
 	if ( ! eg_pub_ga4_ecommerce_on() ) {
 		return;
 	}
-	$events = eg_pub_ga4_take_queue();
-	$cur    = get_woocommerce_currency();
+	$private = ( function_exists( 'is_cart' ) && is_cart() ) || ( function_exists( 'is_checkout' ) && is_checkout() );
+	$events  = $private ? eg_pub_ga4_take_queue() : array();
+	$cur     = get_woocommerce_currency();
 	if ( function_exists( 'is_product' ) && is_product() ) {
 		$item = eg_pub_ga4_item( wc_get_product( get_queried_object_id() ) );
 		if ( $item ) {
@@ -165,4 +182,8 @@ add_action( 'wp_footer', function () {
 		$events[] = array( 'begin_checkout', eg_pub_ga4_cart_params() );
 	}
 	echo '<div class="eg-ga4-queue" style="display:none">' . eg_pub_ga4_script( $events ) . '</div>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	if ( ! $private ) {
+		$url = esc_url_raw( admin_url( 'admin-ajax.php?action=eg_ga4_queue' ) );
+		echo '<script nowprocket>(function(){if(document.cookie.indexOf("eg_ga4_q=1")<0||!window.fetch)return;fetch(' . wp_json_encode( $url ) . ',{credentials:"same-origin",cache:"no-store"}).then(function(r){return r.json();}).then(function(q){window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}(q||[]).forEach(function(e){gtag("event",e[0],e[1]);});}).catch(function(){});})();</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
 }, 30 );

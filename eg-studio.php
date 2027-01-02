@@ -76,6 +76,7 @@ $eg_pub_files = array(
 	'gestion/seo/seo',
 	'gestion/seo/seo-tecnico',
 	'gestion/seo/media-seo',
+	'gestion/seo/ga4-ecommerce',
 	'gestion/seguridad/limpieza',
 	'gestion/contenido/medios-externos',
 	'gestion/contenido/terminos',

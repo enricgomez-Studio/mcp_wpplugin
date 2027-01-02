@@ -19,7 +19,11 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 - Nuevo `POST /precio-desde` (WooCommerce), apagado por defecto: en los productos variables con precios distintos cambia la franja por «Desde {mínimo}».
   - Opciones: `activo`, `ambito` («listados» o «todo») y `textos` por idioma (por defecto es «Desde» y ca «Des de»).
   - Usa `woocommerce_variable_price_html`, así que lo que se añada después (« / unidad») sigue saliendo.
-- Incluye el cambio de la 2.162.0, que no llegó a publicarse: la autoactualización usa un evento suelto si falta el intervalo propio. Secciones: Gestión (SEO) y WooCommerce. Webs: todas.
+- GA4 (`/seo-tech ga4_options {"ecommerce": true}`, a petición de Enric desde el hilo de Don Carlo): eventos de comercio electrónico de WooCommerce, además de purchase.
+  - Eventos: view_item, view_item_list, add_to_cart (también por AJAX, con Product Add-ons y JetWooBuilder), remove_from_cart, view_cart, begin_checkout, add_shipping_info y add_payment_info.
+  - Precios con IVA. Respeta exclude_logged y el consentimiento.
+  - Los scripts de GA4 llevan `nowprocket` para el retraso de JS de WP Rocket.
+- Incluye el cambio de la 2.162.0, que no llegó a publicarse: la autoactualización usa un evento suelto si falta el intervalo propio. Secciones: Gestión (SEO y SEO técnico) y WooCommerce. Webs: todas.
 
 ## 2.162.0 · 02/01/2027 · PR (Claude, tras el repaso del hilo del servidor)
 

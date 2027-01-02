@@ -30,6 +30,7 @@
  *   ga4_options {"purchase": true, "exclude_logged": true}: con la etiqueta de GA4, manda el evento purchase de
  *             WooCommerce (una vez por pedido, en la página de pedido recibido, con importe, IVA y productos) y deja
  *             fuera a los usuarios conectados (como hacía Site Kit). Claves que no se envían se quedan como estaban.
+ *             "ecommerce": true añade el resto de eventos de comercio electrónico (ga4-ecommerce.php).
  *   hide_generator true/false: deja de publicar la versión de WordPress (meta generator, feeds y ?ver= de los
  *             scripts y estilos del núcleo) y la meta generator de WooCommerce.
  *   llms_static true/false: guarda el llms.txt de Rank Math como fichero llms.txt en la raíz de la web, para que el
@@ -266,8 +267,8 @@ add_action( 'wp_head', function () {
 		return;
 	}
 	$id = esc_attr( $id );
-	echo '<script async src="https://www.googletagmanager.com/gtag/js?id=' . $id . '"></script>' . "\n";
-	echo "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','" . $id . "');</script>\n";
+	echo '<script async nowprocket src="https://www.googletagmanager.com/gtag/js?id=' . $id . '"></script>' . "\n";
+	echo "<script nowprocket>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','" . $id . "');</script>\n";
 }, 1 );
 
 /** GA4 fuera para los usuarios conectados (ga4_options exclude_logged). */
@@ -307,7 +308,7 @@ add_action( 'woocommerce_thankyou', function ( $order_id ) {
 	);
 	$order->update_meta_data( '_eg_ga4_purchase', gmdate( 'c' ) );
 	$order->save();
-	echo '<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("event","purchase",' . wp_json_encode( $data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . ");</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo '<script nowprocket>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("event","purchase",' . wp_json_encode( $data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . ");</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 }, 20 );
 
 // Sin versión de WordPress a la vista (/seo-tech hide_generator).
@@ -587,7 +588,7 @@ function eg_pub_seo_tech_handle( WP_REST_Request $r ) {
 	if ( isset( $p['ga4_options'] ) && is_array( $p['ga4_options'] ) ) {
 		$before = (array) get_option( EG_PUB_OPTION_GA4_OPT, array() );
 		$after  = $before;
-		foreach ( array( 'purchase', 'exclude_logged' ) as $k ) {
+		foreach ( array( 'purchase', 'ecommerce', 'exclude_logged' ) as $k ) {
 			if ( array_key_exists( $k, $p['ga4_options'] ) ) {
 				$after[ $k ] = rest_sanitize_boolean( $p['ga4_options'][ $k ] );
 			}

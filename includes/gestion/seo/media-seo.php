@@ -142,6 +142,10 @@ function eg_pub_media_seo_handle( WP_REST_Request $r ) {
 			$errors[] = array( 'id' => $id, 'error' => 'No es un adjunto.' );
 			continue;
 		}
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			$errors[] = array( 'id' => $id, 'error' => 'El usuario del plugin no puede editar este adjunto.' );
+			continue;
+		}
 		$before = eg_pub_media_seo_texts( $id );
 		$after  = $before;
 		foreach ( array( 'title', 'alt', 'caption' ) as $k ) {

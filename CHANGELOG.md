@@ -10,6 +10,17 @@ Cambios ya fusionados en `main` que aún no tienen release (no han subido la ver
 
 - Nada por ahora.
 
+## 2.163.0 · 02/01/2027 · PR (Claude, a petición de Enric desde el hilo de Nila Cakes)
+
+- Nuevo `POST /media-seo` (Gestión de la web): textos SEO de las imágenes de la biblioteca, en todos los idiomas.
+  - Lectura paginada con `page`, `per_page` (hasta 100), `lang`, `sin_alt` o `ids`. Por imagen devuelve id, lang, trid de WPML, file, url, title, alt, caption, description, width, height, bytes, mime y parent.
+  - Escritura con `items` [{id, title?, alt?, caption?, description?}], hasta 50 por llamada, con `dry_run` y los valores de antes y después. El alt se puede dejar vacío.
+  - Escribe directamente en la base de datos, sin `wp_update_post`, para que WPML no lance traducciones. No toca ficheros ni slugs.
+- Nuevo `POST /precio-desde` (WooCommerce), apagado por defecto: en los productos variables con precios distintos cambia la franja por «Desde {mínimo}».
+  - Opciones: `activo`, `ambito` («listados» o «todo») y `textos` por idioma (por defecto es «Desde» y ca «Des de»).
+  - Usa `woocommerce_variable_price_html`, así que lo que se añada después (« / unidad») sigue saliendo.
+- Incluye el cambio de la 2.162.0, que no llegó a publicarse: la autoactualización usa un evento suelto si falta el intervalo propio. Secciones: Gestión (SEO) y WooCommerce. Webs: todas.
+
 ## 2.162.0 · 02/01/2027 · PR (Claude, tras el repaso del hilo del servidor)
 
 - La autoactualización propia ya no depende de que exista el intervalo `eg_pub_6h`. En dancesocksbcn.com otro plugin rehace la lista de intervalos del cron y borra los de los demás, así que el evento nunca llegaba a guardarse.
